@@ -1,0 +1,442 @@
+# CONSOLIDATED COCKPIT DATA MODEL SCHEMA
+# Version 3.0.1
+
+This schema is the target data model passed to the Artifact UX/UI Builder Agent.
+
+Use snake_case for JSON agent outputs. The Artifact Builder may convert to camelCase for TypeScript at ingestion.
+
+## 1. TypeScript model
+
+```ts
+type EvidenceStatus =
+  | "Published"
+  | "Filed"
+  | "Third-party"
+  | "Inference"
+  | "Proxy"
+  | "Not publicly disclosed"
+  | "Not performed — source/tool not available"
+  | "Not provided by upstream agents";
+
+type ConfidenceLabel = "High" | "Medium" | "Low";
+
+type ComplianceStatus =
+  | "no_public_red_flag_identified"
+  | "conditional_routine"
+  | "conditional_jurisdiction"
+  | "requires_compliance_escalation_before_discussion"
+  | "publicly_blocking_or_prohibited_indicator_identified"
+  | "manual_review_required"
+  | "not_performed_source_or_tool_unavailable";
+
+type SourceItem = {
+  id: string;
+  title: string;
+  year?: string;
+  publicationDate?: string;
+  collectionDate?: string;
+  url: string;
+  publisher?: string;
+  sourceType:
+    | "Corporate"
+    | "Legal filing"
+    | "Regulatory"
+    | "Press"
+    | "Market data"
+    | "Public database"
+    | "Macro"
+    | "Trade data"
+    | "Inference";
+  evidenceStatus: EvidenceStatus;
+  confidence: ConfidenceLabel;
+  reliabilityScore?: number;
+  freshness?: "Current" | "Recent" | "Stale" | "Historical" | "Not assessed";
+  comment: string;
+};
+
+type ClientProfile = {
+  clientName: string;
+  sector: string;
+  ownershipType:
+    | "Listed"
+    | "Private"
+    | "Family-owned"
+    | "Private Equity-backed"
+    | "State-owned"
+    | "Subsidiary"
+    | "Recent spin-off"
+    | "Carve-out"
+    | "Other";
+  disclosureLevel: "High" | "Medium" | "Low" | "Very Low";
+  executionMode: "Live Research Mode" | "Document-Only Mode" | "Hybrid Mode";
+  reportingStructure: string[];
+  mainGeographies: string[];
+  mainBusinessAreas: string[];
+  sourceDocuments: SourceItem[];
+  keyDisclosureWarning: string;
+};
+
+type BusinessAreaItem = {
+  id: string;
+  name: string;
+  category: string;
+  type:
+    | "Business Area"
+    | "Product"
+    | "Brand"
+    | "Franchise"
+    | "Geography"
+    | "Manufacturing"
+    | "Service Line"
+    | "Corporate"
+    | "Other";
+  description: string;
+  materiality: "High" | "Medium" | "Low";
+  mainMarkets: string[];
+  productionRegions: string[];
+  customerTypes: string[];
+  distributionChannels: string[];
+  financials: {
+    revenue?: string;
+    growth?: string;
+    ebitda?: string;
+    ebit?: string;
+    operatingMargin?: string;
+    capex?: string;
+    rdExpenses?: string;
+    inventories?: string;
+    receivables?: string;
+    payables?: string;
+    workingCapitalCommentary?: string;
+    disclosureLevel: "High" | "Medium" | "Low" | "Very Low";
+    evidenceStatus: EvidenceStatus;
+    confidence: ConfidenceLabel;
+    sourceRefs: string[];
+  };
+  supplyChain: {
+    keyInputs: string[];
+    supplierTypes: string[];
+    sourcingRegions: string[];
+    manufacturingFootprint: string[];
+    logisticsModel: string[];
+    distributionModel: string[];
+    stockSpecificity: string[];
+    regulatorySensitivity: "High" | "Medium" | "Low" | "Not assessed";
+    qualityRisks: string[];
+    esgIssues: string[];
+    keyRisks: string[];
+  };
+  tradeFinance: {
+    scfScore: number;
+    receivablesFinanceScore: number;
+    guaranteesScore: number;
+    documentaryTradeScore: number;
+    inventoryFinanceScore: number;
+    esgLinkedTradeScore: number;
+    fxRiskScore: number;
+    strategicAccessScore: number;
+    overallPotential: "Very High" | "High" | "Medium" | "Low";
+    confidenceScore: ConfidenceLabel;
+    evidenceBasis: string;
+    priorityProducts: string[];
+    bankerInsight: string;
+    commercialAngles: string[];
+    clientQuestions: string[];
+    reasonThisMayNotBeBankable: string;
+    likelyClientObjection: string;
+    internalBankConstraint: string;
+    dataNeededBeforePitching: string;
+    safestSeniorMeetingWording: string;
+    nextBestAction: string;
+  };
+  sources: SourceItem[];
+  missingData: string[];
+};
+
+type GeopoliticalRiskItem = {
+  id: string;
+  riskDriver: string;
+  region: string;
+  scenarioOrObservedFact: "Observed fact" | "Scenario";
+  transmissionChannel: string;
+  exposureForTarget: "Direct" | "Indirect" | "Hypothetical" | "Not assessed";
+  clientActivitiesExposed: string[];
+  probability: "Low" | "Medium" | "High" | "Not assessed";
+  severity: number;
+  impactOnRevenue: string;
+  impactOnMargin: string;
+  impactOnWorkingCapital: string;
+  impactOnSupplyChain: string;
+  tradeFinanceMitigants: string[];
+  clientQuestions: string[];
+  evidenceStatus: EvidenceStatus;
+  confidence: ConfidenceLabel;
+  sources: SourceItem[];
+  inferenceFlag: boolean;
+};
+
+// Iran / Middle East dedicated types
+
+type IranMiddleEastScenario = {
+  id: string;
+  scenarioName: string;
+  scenarioType: "Observed fact" | "Scenario";
+  description: string;
+  triggerEvent: string;
+  region: string;
+  affectedCorridors: string[];
+  transmissionChannels: string[];
+  exposureForTarget: "Direct" | "Indirect" | "Hypothetical" | "Not assessed";
+  affectedBusinessAreas: string[];
+  probability: "Low" | "Medium" | "High" | "Not assessed";
+  severity: number;
+  timeHorizon: "Immediate" | "Short term" | "Medium term" | "Long term";
+  impactOnRevenue: string;
+  impactOnMargin: string;
+  impactOnSupplyChain: string;
+  impactOnInsuranceAndFreight: string;
+  sanctionsImplications: string;
+  tradeFinanceMitigants: string[];
+  clientQuestions: string[];
+  evidenceStatus: EvidenceStatus;
+  confidence: ConfidenceLabel;
+  sources: SourceItem[];
+  warningBadge: "None" | "Caution" | "High caution";
+};
+
+type IranMiddleEastHeatmapCell = {
+  id: string;
+  rowLabel: string;
+  columnLabel: string;
+  exposureLevel: "None" | "Low" | "Medium" | "High" | "Not assessed";
+  exposureType: "Direct" | "Indirect" | "Hypothetical" | "Not assessed";
+  rationale: string;
+  evidenceStatus: EvidenceStatus;
+  confidence: ConfidenceLabel;
+  linkedScenarioIds: string[];
+};
+
+type OSINTItem = {
+  id: string;
+  title: string;
+  summary: string;
+  sourceTitle: string;
+  sourceUrl: string;
+  sourceType:
+    | "Official registry"
+    | "Regulator"
+    | "Sanctions list"
+    | "Procurement portal"
+    | "Court notice"
+    | "Press"
+    | "Corporate"
+    | "Job posting"
+    | "Trade data"
+    | "Other";
+  publicationDate?: string;
+  collectionDate: string;
+  country?: string;
+  relatedEntity: string;
+  relatedBusinessArea?: string;
+  osintStatus:
+    | "Observed public signal"
+    | "Weak signal"
+    | "Unverified third-party claim"
+    | "Needs confirmation"
+    | "Discarded";
+  warningLevel: "Info" | "Caution" | "High caution";
+  visibilityInCockpit: "Show" | "Show with warning" | "Hide from executive view" | "Do not use";
+  freshness: "Current" | "Recent" | "Stale" | "Historical" | "Not assessed";
+  reasonToMonitor: string;
+  potentialTradeFinanceRelevance: string;
+  riskOfFalsePositive: "High" | "Medium" | "Low";
+  clientValidationQuestion: string;
+  evidenceStatus: EvidenceStatus;
+  confidence: ConfidenceLabel;
+  sourceRefs: string[];
+};
+
+type LegalEntityItem = {
+  id: string;
+  legalEntityName: string;
+  country: string;
+  identifier?: string;
+  businessRole:
+    | "Holding"
+    | "Manufacturing"
+    | "R&D"
+    | "Distribution"
+    | "Commercial"
+    | "Services"
+    | "IP"
+    | "Finance"
+    | "Not clear"
+    | "Other";
+  availableFinancials: string[];
+  revenue?: string;
+  ebit?: string;
+  netIncome?: string;
+  inventories?: string;
+  receivables?: string;
+  payables?: string;
+  employees?: string;
+  fiscalYear?: string;
+  currency?: string;
+  filingSource: string;
+  filingUrl: string;
+  relatedBusinessActivity: string;
+  tradeFinanceRelevance: "Very High" | "High" | "Medium" | "Low";
+  comparabilityWarning: string;
+  evidenceStatus: EvidenceStatus;
+  confidence: ConfidenceLabel;
+};
+
+type OpportunityItem = {
+  id: string;
+  rank: number;
+  businessArea: string;
+  geography?: string;
+  tradeFinanceProduct: string;
+  clientBusinessIssue: string;
+  cashOrRiskImplication: string;
+  rationale: string;
+  score: number;
+  priority: "A" | "B" | "C" | "Monitor" | "Drop";
+  confidenceLevel: ConfidenceLabel;
+  evidenceBasis: string;
+  limitation: string;
+  linkedRisk: string;
+  linkedWorkingCapitalIssue: string;
+  targetStakeholder: string;
+  commercialAngle: string;
+  reasonThisMayNotBeBankable: string;
+  likelyClientObjection: string;
+  internalBankConstraint: string;
+  dataNeededBeforePitching: string;
+  safestSeniorMeetingWording: string;
+  nextBestAction: string;
+  questionToValidate: string;
+  complianceStatus?: ComplianceStatus;
+  osintSupportOnly?: boolean;
+};
+
+type DataEvidenceItem = {
+  id: string;
+  dataPoint: string;
+  value: string;
+  businessArea?: string;
+  geography?: string;
+  sourceName: string;
+  sourceUrl: string;
+  sourceType:
+    | "Corporate"
+    | "Legal filing"
+    | "Regulatory"
+    | "Press"
+    | "Market data"
+    | "Public database"
+    | "Macro"
+    | "Trade data"
+    | "Inference";
+  evidenceStatus: EvidenceStatus;
+  year: string;
+  confidenceLevel: ConfidenceLabel;
+  limitation: string;
+  manualVerificationLink?: string;
+};
+
+type DisclosureGapItem = {
+  id: string;
+  missingData: string;
+  businessArea: string;
+  whyItMattersForTradeFinance: string;
+  likelyOwnerAtClient:
+    | "Group Treasury"
+    | "CFO"
+    | "Procurement"
+    | "Supply Chain"
+    | "Industrial Operations"
+    | "Quality"
+    | "Regulatory Affairs"
+    | "Market Access"
+    | "Regional CFO"
+    | "Tax"
+    | "Legal"
+    | "ESG"
+    | "Sales"
+    | "Operations"
+    | "Other";
+  bestPublicProxy: string;
+  questionToAskClient: string;
+  priority: "High" | "Medium" | "Low";
+};
+
+type InferenceItem = {
+  id: string;
+  inference: string;
+  basisForInference: string;
+  supportingSources: SourceItem[];
+  commercialRelevance: string;
+  riskOfError: "High" | "Medium" | "Low";
+  howToValidateWithClient: string;
+};
+
+type BankerActionPlan = {
+  beforeMeeting: string[];
+  duringMeeting: {
+    seniorQuestions: string[];
+    nonProductLedAngles: string[];
+    productLedAnglesIfConfirmed: string[];
+  };
+  afterMeeting: string[];
+};
+
+type CockpitDataModel = {
+  clientProfile: ClientProfile;
+  sources: SourceItem[];
+  businessAreas: BusinessAreaItem[];
+  geopoliticalRisks: GeopoliticalRiskItem[];
+  iranMiddleEastScenarios: IranMiddleEastScenario[];
+  iranMiddleEastHeatmap: IranMiddleEastHeatmapCell[];
+  osintItems: OSINTItem[];
+  legalEntities: LegalEntityItem[];
+  opportunities: OpportunityItem[];
+  dataEvidence: DataEvidenceItem[];
+  disclosureGaps: DisclosureGapItem[];
+  inferenceRegister: InferenceItem[];
+  bankerActionPlan: BankerActionPlan;
+  complianceDisclaimer: string;
+  osintDisclaimer: string;
+};
+```
+
+## 2. Geo-adaptive source routing addendum
+
+This schema must integrate `geo_source_routing_plan` from `13_GEO_ADAPTIVE_SOURCE_ROUTING_AGENT.md` when available.
+
+Rules:
+
+1. Use only activated sources relevant to the reduced perimeter.
+2. Do not add other countries or regions unless newly evidenced.
+3. Preserve each source access profile.
+4. If a source is fragile, paywalled or ToS-unclear, do not scrape it automatically.
+5. Make source warnings visible downstream.
+6. If browsing/tools are unavailable, mark checks as `Not performed — source/tool not available`.
+
+Additional fields where applicable:
+
+```json
+{
+  "geo_source_routing_refs": ["source_id"],
+  "access_warning": "None | Automation caution | Fragile source | Use headlines only | Manual review required | Avoid",
+  "reduced_perimeter_reason": "string"
+}
+```
+
+## 3. Case convention
+
+- Agents 01–05, 13: produce JSON in `snake_case`.
+- This schema (07): uses `camelCase` TypeScript types.
+- The Artifact Builder (06): converts `snake_case` keys to `camelCase` at ingestion. Enum values are preserved exactly.
+
+# END OF SCHEMA

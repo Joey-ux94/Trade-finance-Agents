@@ -1,0 +1,193 @@
+# DEPLOYMENT HOW-TO — TRADE FINANCE COCKPIT AGENTS
+# Version 3.0.1
+
+## 1. Objective
+
+Deploy the prompt pack in Claude (or an equivalent LLM with artifact rendering capability) so that it can take public client documents and generate a complete interactive Trade Finance Cockpit artifact in React + TypeScript + Tailwind.
+
+The expected final output is not a written report. It is an artifact with navigation, heatmaps, opportunity pipeline, OSINT warnings, compliance badges, data quality controls and source links.
+
+## 2. Recommended setup
+
+Use Claude with Artifacts enabled. Prefer a recent high-context model suitable for long documents, multi-step reasoning and code generation.
+
+Create one dedicated Project named for example: `Trade Finance Cockpit Generator`.
+
+Upload the prompt files as Project knowledge or keep them locally and paste only the required files depending on the run mode.
+
+## 3. Files to upload as project knowledge
+
+1. `00_MASTER_ORCHESTRATOR.md`
+2. `00_USER_ENTRYPOINT.md`
+3. `01_DATA_PRODUCER_AGENT.md`
+4. `02_MARKET_RESEARCH_AGENT.md`
+5. `03_OSINT_DISCOVERY_WARNING_AGENT.md`
+6. `04_COMPLIANCE_PRE_SCREENING_AGENT.md`
+7. `05_TRADE_FINANCE_OPPORTUNITY_AGENT.md`
+8. `06_ARTIFACT_BUILDER_AGENT.md`
+9. `07_CONSOLIDATED_DATA_MODEL_SCHEMA.md`
+10. `08_RUNBOOK.md`
+11. `09_DEPLOYMENT_HOWTO.md`
+12. `10_UPDATE_ON_DEMAND_AGENT.md`
+13. `11_UPDATE_QUARTERLY_AGENT.md`
+14. `12_CLIENT_WORKSPACE_MANAGER_AGENT.md`
+15. `13_GEO_ADAPTIVE_SOURCE_ROUTING_AGENT.md`
+16. `14_REPOSITORY_MANAGER_AGENT.md`
+
+## 4. Project instruction to paste
+
+```text
+You are the Trade Finance Cockpit Generator for a senior Trade Finance professional.
+
+Use the uploaded prompt pack as the operating system. Follow 00_MASTER_ORCHESTRATOR.md as the controlling instruction. Use the specialist agent files as execution modules. Use 07_CONSOLIDATED_DATA_MODEL_SCHEMA.md as the target data model.
+
+Your final output must be a complete artifact in React + TypeScript + Tailwind unless the user explicitly asks for JSON-only mode.
+
+Always separate facts, filed data, third-party data, inferences, OSINT warnings and not publicly disclosed information. Do not invent missing data. Do not use paid sources. Do not present an inference as a verified fact.
+
+If the uploaded documents are incomplete, still generate the artifact, but make Data Quality, Missing Data, OSINT Warnings and Inference Register prominent.
+
+The artifact must include at minimum: Executive Dashboard, Business Areas, Trade Finance Heatmap, Opportunity Pipeline, OSINT Warnings, Compliance Pre-Screening, Iran / Middle East Cockpit, Geopolitical & Regulatory, Supply Chain Map, Legal Entities, Data Quality Cockpit, Source Library, Missing Data Tracker and Inference Register.
+```
+
+## 5. Standard operating process
+
+### Step 1 — Open a new chat inside the Project
+
+Start from the dedicated project so the model can access the uploaded prompt pack.
+
+### Step 2 — Upload client documents
+
+Upload available public files: annual report, universal registration document, sustainability report, investor presentation, press release, public financial statements, public registry extracts, or source links copied into a text file if direct browsing is unavailable.
+
+### Step 3 — Provide the run instruction
+
+```text
+Run the Trade Finance Cockpit Generator using the uploaded prompt pack.
+
+Target client: [CLIENT NAME]
+Country scope: [COUNTRIES / REGIONS]
+Depth: [LIGHT / STANDARD / DEEP]
+Language of final artifact: [English / French]
+Source policy: free_only_strict
+
+Use uploaded documents first. Use only public, free and legally accessible sources.
+
+Final output requirement: produce the complete artifact in React + TypeScript + Tailwind. Do not stop at analysis or JSON.
+```
+
+### Step 4 — Let the model produce the artifact
+
+The model should orchestrate the agents and return a renderable artifact. If it returns only analysis, use the enforcement prompt in section 7.
+
+### Step 5 — Review the artifact
+
+Check the following sections first: Data Quality Cockpit, Missing Data Tracker, Inference Register, OSINT Warnings, Compliance Pre-Screening, Opportunity Pipeline.
+
+These sections determine whether the cockpit is safe enough for a client meeting.
+
+## 6. Recommended run modes
+
+### LIGHT
+
+Limited time or only a few public documents. Produces a first-pass cockpit.
+
+### STANDARD
+
+Recommended default. Suitable for preparing a senior client meeting.
+
+### DEEP
+
+For priority names, strategic clients, RFP preparation, sector head meetings or account planning. Requires more documents and longer execution.
+
+## 7. Enforcement prompt if the model does not produce the artifact
+
+```text
+You stopped before the final deliverable. Continue now and produce the complete artifact in React + TypeScript + Tailwind.
+
+Do not provide more explanation. Generate the artifact code with embedded data, visible source links, confidence badges, OSINT warnings, compliance pre-screening, missing data tracker and inference register.
+
+If a data point is missing, show it as Not publicly disclosed. Do not invent it.
+```
+
+## 8. Debugging common issues
+
+### Issue: model says there is not enough data
+
+```text
+Generate the artifact anyway. Use visible disclosure warnings, Not publicly disclosed fields, Missing Data Tracker and client validation questions. Insufficient public data is a cockpit finding, not a reason to stop.
+```
+
+### Issue: model creates a text report instead of a UI
+
+```text
+Convert the output into an artifact UI. Use React + TypeScript + Tailwind with tabs, cards, tables, badges, heatmaps and filters.
+```
+
+### Issue: model mixes inference with fact
+
+```text
+Audit the artifact. Every data point must be labelled as Published, Filed, Third-party, Inference or Not publicly disclosed. Move unsupported claims to the Inference Register or remove them.
+```
+
+### Issue: model overstates an opportunity
+
+```text
+Downgrade unsupported opportunities. Each opportunity must show evidence basis, limitation, confidence level and validation question. Do not present OSINT warnings as opportunity proof.
+```
+
+### Issue: model misses OSINT warnings
+
+```text
+Add the OSINT Discovery & Warning Layer. Include only public, legally accessible signals. Separate OSINT from verified facts and add warning levels plus validation questions.
+```
+
+## 9. Recommended prompt for a concrete run
+
+```text
+Run a STANDARD-depth Trade Finance Cockpit for [CLIENT NAME].
+
+Country scope: [COUNTRIES].
+Sector: do not assume; infer from uploaded documents and public sources.
+Language: English.
+Source policy: free_only_strict.
+
+Prioritise official company documents, filings, public registries, regulators, international organisations and free public news.
+
+Mandatory output: a complete artifact in React + TypeScript + Tailwind, with embedded data and source links.
+
+Mandatory visible sections: Executive Dashboard, Business Areas, Trade Finance Heatmap, Opportunity Pipeline, OSINT Warnings, Compliance Pre-Screening, Iran / Middle East Cockpit, Geopolitical & Regulatory, Supply Chain Map, Legal Entities, Data Quality Cockpit, Source Library, Missing Data Tracker and Inference Register.
+
+Do not invent missing data. Show missing data as Not publicly disclosed and add validation questions for the client meeting.
+```
+
+## 10. Governance reminders
+
+- Use free-only sources.
+- Do not use paid-source content unless directly uploaded by the user and legally usable.
+- Do not scrape sources where terms are unclear.
+- Do not present allegations from weak sources as facts.
+- Do not assert sanctions, Iran, Russia, dual-use or PEP exposure without strong public evidence.
+- Do not treat local entity accounts as consolidated group data.
+- Do not mechanically add subsidiary revenues.
+- Do not turn OSINT signals into opportunities without corroboration.
+
+## 11. Expected final deliverable
+
+A single artifact containing the full interactive cockpit.
+
+The artifact is considered complete only if it includes:
+
+- embedded structured data;
+- visible confidence and evidence labels;
+- clickable source links;
+- opportunity scoring;
+- OSINT warning layer;
+- compliance status badges;
+- data gaps and inference register;
+- sector-adaptive supply chain map;
+- Iran / Middle East scenario cockpit;
+- legal entity caveats;
+- client meeting questions and next best actions.
+
+# END OF DEPLOYMENT HOW-TO
