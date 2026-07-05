@@ -16,6 +16,7 @@ Use the prompts in this order:
 7. `04_COMPLIANCE_PRE_SCREENING_AGENT.md`
 8. `07_CONSOLIDATED_DATA_MODEL_SCHEMA.md`
 9. `06_ARTIFACT_BUILDER_AGENT.md`
+10. `06B_EXECUTIVE_BRIEF_AGENT.md`
 
 ## Recommended pipeline
 

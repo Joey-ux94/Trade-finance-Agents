@@ -80,6 +80,21 @@ Include:
 - inference register;
 - action plan panel.
 
+## 5bis. Readability requirements — mandatory
+
+The artifact is read by non-technical senior users. Apply all of the following:
+
+1. **Section intro**: every section starts with a 1–2 sentence plain-language summary ("What this section tells you") before any table or chart, written in the user's requested language.
+2. **Persistent legend**: a "Legend" panel reachable from every section (help icon or dedicated tab) explaining the score scale 1–5, confidence levels, evidence statuses and severity colours in plain language. Never assume the reader knows the conventions.
+3. **Scores always labelled**: display `4/5 — Strong`, never a bare `4`. Confidence displayed as text + colour, never colour alone.
+4. **Default sorting**: every table is sorted by priority, score or severity descending by default. The most important row is always the first row.
+5. **Progressive disclosure**: show summary first (top 5 cards / top 7 rows), details behind an expand control ("View all"). Never render a 40-row table by default.
+6. **Numbers with context**: every figure carries unit, currency and year. Show the source year next to any stale figure.
+7. **No unexplained abbreviations**: first use of DSO, DPO, SCF, URD, EDD etc. includes the full name; a tooltip repeats it everywhere else.
+8. **Uncertainty visible at a glance**: inferred values carry a visible `Inference` badge inline (not only in the Inference Register); missing values render as `Not publicly disclosed` in muted style, never as blank cells.
+9. **Executive Dashboard = answers, not data**: the dashboard shows at most 8 cards, each answering a banker question (top opportunity, top risk, working-capital pressure, data reliability, …) with a one-line plain-language takeaway, not raw metrics.
+10. **UI language**: labels, intros and takeaways in the user's requested language; canonical status values stay in English with translated tooltips when the UI language is not English.
+
 ## 6. Visual language
 
 Use a professional transaction-banking aesthetic:

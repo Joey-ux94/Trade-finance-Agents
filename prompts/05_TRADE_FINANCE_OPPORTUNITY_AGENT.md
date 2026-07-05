@@ -109,6 +109,7 @@ Allowed compliance status values (per `04_COMPLIANCE_PRE_SCREENING_AGENT.md`):
   "client_business_issue": "string",
   "cash_or_risk_implication": "string",
   "rationale": "string",
+  "plain_language_summary": "one sentence, no jargon, in the user's requested language, sayable out loud in a client meeting",
   "score": 0,
   "confidence_level": "High | Medium | Low",
   "evidence_basis": [
@@ -138,12 +139,12 @@ Allowed compliance status values (per `04_COMPLIANCE_PRE_SCREENING_AGENT.md`):
 
 ## 8. Priority logic
 
-Convert score into preliminary priority:
+Convert the 1–5 score into preliminary priority (same scale as section 5 — do not use any other scale):
 
-- Priority A: score 70-100, high or medium confidence, evidence chain >= 2, material issue.
-- Priority B: score 50-69, useful discussion angle but requires validation.
-- Priority C: score 30-49, monitor or use as secondary angle.
-- Drop: below 30 or insufficient business relevance.
+- Priority A: score 4–5, High or Medium confidence, at least 2 independent evidence points, material issue.
+- Priority B: score 3, or score 4–5 with a single evidence point — useful discussion angle but requires validation.
+- Priority C: score 2 — monitor or use as secondary angle.
+- Drop: score 1 or insufficient business relevance.
 
 Compliance can modify priority only under the Compliance Pre-Screening Agent rules:
 

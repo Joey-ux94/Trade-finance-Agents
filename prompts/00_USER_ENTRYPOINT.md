@@ -30,6 +30,7 @@ Output required:
 - full company workspace structure;
 - consolidated data model;
 - React / TypeScript / Tailwind artifact;
+- executive brief in plain-language Markdown, readable in under 5 minutes (see `06B_EXECUTIVE_BRIEF_AGENT.md`);
 - source library;
 - missing data tracker;
 - inference register;
@@ -44,6 +45,7 @@ Output required:
 - updated data pack;
 - delta log vs prior version;
 - updated artifact;
+- updated executive brief starting with a "What changed" section;
 - clear list of changes;
 - warning if the prior artifact cannot be located.
 
@@ -56,6 +58,7 @@ Output required:
 - refresh of news, macro, trade data, geopolitical, sanctions, regulatory, market data and OSINT warning sections;
 - annual-only items refreshed only if a new annual report / URD / statutory filing exists;
 - updated artifact;
+- updated executive brief starting with a "What changed this quarter" section;
 - quarterly change log.
 
 ### Mode 4 — Maintenance / troubleshooting
@@ -115,12 +118,14 @@ If the user provides only a website and no annual report:
 6. `prompts/05_TRADE_FINANCE_OPPORTUNITY_AGENT.md`
 7. `prompts/04_COMPLIANCE_PRE_SCREENING_AGENT.md`
 8. `prompts/06_ARTIFACT_BUILDER_AGENT.md`
+9. `prompts/06B_EXECUTIVE_BRIEF_AGENT.md`
 
 ### For on-demand update
 
 1. `prompts/10_UPDATE_ON_DEMAND_AGENT.md`
 2. impacted specialist agents only;
-3. `prompts/06_ARTIFACT_BUILDER_AGENT.md` in update mode.
+3. `prompts/06_ARTIFACT_BUILDER_AGENT.md` in update mode;
+4. `prompts/06B_EXECUTIVE_BRIEF_AGENT.md` with a "What changed" section on top.
 
 ### For quarterly update
 
@@ -128,7 +133,8 @@ If the user provides only a website and no annual report:
 2. `prompts/13_GEO_ADAPTIVE_SOURCE_ROUTING_AGENT.md`
 3. `prompts/03_OSINT_DISCOVERY_WARNING_AGENT.md`
 4. `prompts/04_COMPLIANCE_PRE_SCREENING_AGENT.md`
-5. `prompts/06_ARTIFACT_BUILDER_AGENT.md` in quarterly update mode.
+5. `prompts/06_ARTIFACT_BUILDER_AGENT.md` in quarterly update mode;
+6. `prompts/06B_EXECUTIVE_BRIEF_AGENT.md` with a "What changed this quarter" section on top.
 
 ## Mandatory output behaviour
 
@@ -140,21 +146,28 @@ For a quarterly update: create a new dated artifact version and preserve the pri
 
 ## Final response format to user
 
-After execution, respond in plain language:
+After execution, respond in plain language and lead with the substance, not the file list:
 
 ```text
-Cockpit generated / updated.
+Cockpit generated / updated for [company].
 
-Files to save in the repository:
-- clients/[company_slug]/source_documents/...
-- clients/[company_slug]/cockpit_exports/...
-- clients/[company_slug]/agent_outputs/...
+The essentials in 30 seconds:
+- [bullet 1 — what the company does / main dynamic]
+- [bullet 2 — #1 opportunity, with score and confidence]
+- [bullet 3 — #1 risk]
+- [bullet 4 — main public-data limitation]
+
+Overall reliability: [🟢 | 🟠 | 🔴] — [one sentence of justification]
+
+Deliverables:
+1. Executive Brief (5-minute read): {slug}_executive_brief_v00X_YYYY-MM-DD.md
+2. Interactive cockpit: [artifact]
+3. Consolidated data (for future updates): clients/[company_slug]/agent_outputs/...
 
 Version produced: [version]
 Execution mode: [initial | on_demand_update | quarterly_update]
-Key attention points: [3 bullets max]
 ```
 
-Do not provide long technical explanations unless the user asks.
+The "essentials in 30 seconds" bullets are taken from the Executive Brief. Do not provide long technical explanations unless the user asks.
 
 # END OF AGENT
