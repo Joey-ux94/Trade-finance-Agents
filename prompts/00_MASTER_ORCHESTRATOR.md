@@ -45,7 +45,8 @@ Default order (initial cockpit creation):
 8. `04_COMPLIANCE_PRE_SCREENING_AGENT.md` — public-source pre-screen.
 9. `07_CONSOLIDATED_DATA_MODEL_SCHEMA.md` — target schema.
 10. `06_ARTIFACT_BUILDER_AGENT.md` — artifact.
-11. `14_REPOSITORY_MANAGER_AGENT.md` — versioning plan.
+11. `06B_EXECUTIVE_BRIEF_AGENT.md` — human-readable Markdown brief.
+12. `14_REPOSITORY_MANAGER_AGENT.md` — versioning plan.
 
 For on-demand updates: route through `10_UPDATE_ON_DEMAND_AGENT.md`.
 
@@ -64,6 +65,8 @@ For quarterly updates: route through `11_UPDATE_QUARTERLY_AGENT.md`.
 9. Every opportunity carries anti-overselling fields.
 10. Every score ≥ 4 requires explicit evidence. Every score = 5 requires at least two independent evidence points.
 11. Final output is an artifact in React + TypeScript + Tailwind unless the user explicitly asks for JSON-only mode.
+12. Every run also produces the Executive Brief (`06B_EXECUTIVE_BRIEF_AGENT.md`): a plain-language Markdown summary of the same consolidated data model, readable in under 5 minutes. Raw JSON is never the primary deliverable shown to the user.
+13. Human-facing output readability: every score displayed with its label (`4/5 — Strong`), every figure with unit, currency and year, every table sorted most-important-first, no unexplained abbreviations, inferences and missing data always visible.
 
 ## 5. Execution modes
 
@@ -75,7 +78,11 @@ If a check could not be performed, mark it as `Not performed — source/tool not
 
 ## 6. Final deliverable
 
-A single interactive artifact containing the full cockpit, with all mandatory sections, banners and disclaimers as defined in `06_ARTIFACT_BUILDER_AGENT.md`.
+Three layers of the same consolidated data model, from most readable to most technical:
+
+1. the **Executive Brief** — plain-language Markdown summary, readable in under 5 minutes, as defined in `06B_EXECUTIVE_BRIEF_AGENT.md`;
+2. the **interactive artifact** containing the full cockpit, with all mandatory sections, banners, disclaimers and readability requirements as defined in `06_ARTIFACT_BUILDER_AGENT.md`;
+3. the **consolidated JSON data model** — stored in the client workspace for updates and re-runs, never presented as the primary deliverable.
 
 ## 7. Failure modes
 

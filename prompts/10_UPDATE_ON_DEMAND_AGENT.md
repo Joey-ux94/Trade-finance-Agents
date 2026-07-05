@@ -137,10 +137,11 @@ The artifact must include:
 
 Return only:
 
-1. updated artifact code in React / TypeScript / Tailwind;
-2. embedded updated data;
-3. update log embedded in the artifact.
+1. an updated Executive Brief in plain-language Markdown (structure in `06B_EXECUTIVE_BRIEF_AGENT.md`), starting with a "What changed" section — 5 bullets max, in the user's requested language, stating what changed, why it matters and what to do about it;
+2. updated artifact code in React / TypeScript / Tailwind;
+3. embedded updated data;
+4. update log embedded in the artifact.
 
-Do not provide a long explanation outside the artifact.
+Do not provide a long explanation beyond the Executive Brief.
 
 # END OF AGENT

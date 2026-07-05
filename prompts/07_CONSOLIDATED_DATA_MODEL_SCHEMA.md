@@ -300,6 +300,7 @@ type OpportunityItem = {
   clientBusinessIssue: string;
   cashOrRiskImplication: string;
   rationale: string;
+  plainLanguageSummary: string;
   score: number;
   priority: "A" | "B" | "C" | "Monitor" | "Drop";
   confidenceLevel: ConfidenceLabel;
@@ -391,6 +392,16 @@ type BankerActionPlan = {
   afterMeeting: string[];
 };
 
+type ExecutiveBrief = {
+  language: string;
+  asOfDate: string;
+  artifactVersion: string;
+  overallReliability: "green" | "amber" | "red";
+  tldrBullets: string[];
+  recommendedFilename: string;
+  markdown: string;
+};
+
 type CockpitDataModel = {
   clientProfile: ClientProfile;
   sources: SourceItem[];
@@ -405,6 +416,7 @@ type CockpitDataModel = {
   disclosureGaps: DisclosureGapItem[];
   inferenceRegister: InferenceItem[];
   bankerActionPlan: BankerActionPlan;
+  executiveBrief: ExecutiveBrief;
   complianceDisclaimer: string;
   osintDisclaimer: string;
 };

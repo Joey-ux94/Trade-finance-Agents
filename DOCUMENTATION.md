@@ -11,7 +11,7 @@ Pour l'utilisation pratique, voir aussi :
 
 ## 1. Objectif du framework
 
-Produire, à partir de documents publics, un cockpit Trade Finance interactif (artifact React / TypeScript / Tailwind) utilisable en préparation d'un rendez-vous client senior.
+Produire, à partir de documents publics, un cockpit Trade Finance utilisable en préparation d'un rendez-vous client senior, livré en deux couches issues du même modèle de données : un **Executive Brief** Markdown en langage simple (lisible en moins de 5 minutes) et un **artifact interactif** React / TypeScript / Tailwind.
 
 Le cockpit doit :
 
@@ -39,6 +39,7 @@ Le framework est une chaîne d'agents spécialisés, chacun avec une responsabil
 | 04 | Compliance Pre-Screening | Pré-screening public-source |
 | 05 | Trade Finance Opportunity Detection | Angles commerciaux |
 | 06 | Artifact UX/UI Builder | Génération artifact |
+| 06B | Executive Brief | Synthèse Markdown lisible (langage simple) |
 | 07 | Consolidated Data Model Schema | Schéma cible |
 | 08 | Runbook | Manuel d'exécution |
 | 09 | Deployment How-To | Setup Claude |
@@ -66,6 +67,8 @@ User → User Entrypoint → Workspace Manager → Master Orchestrator
                           Compliance Pre-Screening (filtre public)
                                                       ↓
                           Artifact Builder (UI React/TS/Tailwind)
+                                                      ↓
+                          Executive Brief (synthèse Markdown lisible)
                                                       ↓
                           Repository Manager (versioning)
 ```
@@ -258,13 +261,14 @@ clients/{client_slug}/
 
 Lowercase ASCII hyphen-separated, dérivé du nom client.
 
-### Convention de versioning (artifact)
+### Convention de versioning (artifact et brief)
 
 | Mode | Nom de fichier |
 |---|---|
 | Initial | `{slug}_cockpit_v001_initial_YYYY-MM-DD.tsx` |
 | On-demand update | `{slug}_cockpit_v00X_on_demand_YYYY-MM-DD.tsx` |
 | Quarterly update | `{slug}_cockpit_v00X_quarterly_QX_YYYY.tsx` |
+| Executive Brief | `{slug}_executive_brief_v00X_YYYY-MM-DD.md` (même version que l'artifact) |
 
 Toujours préserver les versions antérieures. Ne jamais écraser.
 
@@ -294,6 +298,8 @@ Et trois bannières obligatoires :
 - Bannière de mode d'exécution.
 - Bannière de disclosure (listed / private / spin-off / carve-out / statutory caveat).
 - Disclaimer compliance + disclaimer OSINT.
+
+En complément de l'artifact, chaque run produit un **Executive Brief** Markdown (voir `prompts/06B_EXECUTIVE_BRIEF_AGENT.md`) : l'essentiel en 30 secondes, top opportunités (scores toujours accompagnés de leur libellé et de la confiance), risques clés 🔴🟠🟢, qualité des données, questions client et légende complète — en langage simple, sans JSON.
 
 ---
 

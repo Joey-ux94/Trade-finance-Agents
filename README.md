@@ -10,7 +10,10 @@ Built for senior transaction-banking professionals preparing client meetings, ac
 
 A modular chain of specialised prompt agents (orchestrator, data producer, market research, OSINT discovery, compliance pre-screening, opportunity detection, artifact builder, update agents, workspace manager, source router) designed to run on Claude or any equivalent LLM that supports artifact rendering.
 
-The framework converts public sources (annual reports, universal registration documents, integrated reports, investor presentations, sustainability reports, public filings, press releases, free macro and trade data) into a single navigable artifact that includes:
+The framework converts public sources (annual reports, universal registration documents, integrated reports, investor presentations, sustainability reports, public filings, press releases, free macro and trade data) into **two deliverables built from the same consolidated data model**:
+
+1. an **Executive Brief** — a plain-language Markdown summary readable in under 5 minutes (the essentials in 30 seconds, top opportunities with explained scores, key risks with severity markers, data-quality snapshot, client questions, full legend);
+2. a **navigable artifact** that includes:
 
 - Executive dashboard with confidence and evidence labels
 - Business areas with financial and supply chain context
@@ -60,6 +63,7 @@ prompts/
   04_COMPLIANCE_PRE_SCREENING_AGENT.md
   05_TRADE_FINANCE_OPPORTUNITY_AGENT.md
   06_ARTIFACT_BUILDER_AGENT.md
+  06B_EXECUTIVE_BRIEF_AGENT.md
   07_CONSOLIDATED_DATA_MODEL_SCHEMA.md
   08_RUNBOOK.md
   09_DEPLOYMENT_HOWTO.md
@@ -93,12 +97,13 @@ Language: English
 Source policy: free_only_strict
 ```
 
-The model orchestrates the agent chain and returns a complete React / TypeScript / Tailwind artifact.
+The model orchestrates the agent chain and returns the plain-language Executive Brief followed by a complete React / TypeScript / Tailwind artifact.
 
 ---
 
 ## Operating principles
 
+- **Readable first**: every run delivers a plain-language Executive Brief before the artifact — scores always shown with their label (`4/5 — Strong`), figures with unit/currency/year, tables sorted most-important-first, no unexplained abbreviations, and a legend explaining every convention. Raw JSON is never the primary deliverable.
 - **Evidence discipline**: every data point is labelled Published, Filed, Third-party, Inference, Proxy, Not publicly disclosed, or Not performed.
 - **No invention**: missing data is flagged, never fabricated.
 - **Anti-overselling**: every opportunity carries evidence basis, limitation, likely client objection, internal bank constraint, and a "safest senior meeting wording".

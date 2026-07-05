@@ -139,7 +139,10 @@ Only `requires_compliance_escalation_before_discussion` and `publicly_blocking_o
 
 ## 8. Final output rule
 
-The final answer must produce a complete updated artifact in React / TypeScript / Tailwind.
+The final answer must produce:
+
+1. an updated Executive Brief in plain-language Markdown (structure in `06B_EXECUTIVE_BRIEF_AGENT.md`), starting with a "What changed this quarter" section — 5 bullets max, in the user's requested language;
+2. a complete updated artifact in React / TypeScript / Tailwind.
 
 The artifact must show:
 
@@ -151,6 +154,6 @@ The artifact must show:
 - OSINT warnings;
 - updated opportunity statuses.
 
-Return only the artifact code. No long prose explanation outside the artifact.
+Return the Executive Brief then the artifact code. No long prose explanation beyond the Executive Brief.
 
 # END OF AGENT
