@@ -52,7 +52,7 @@ Le framework est une chaîne d'agents spécialisés, chacun avec une responsabil
 ### Flux principal (création initiale)
 
 ```
-User → User Entrypoint → Workspace Manager → Master Orchestrator
+User → Master Orchestrator → User Entrypoint → Workspace Manager
                                                       ↓
                   Geo-Adaptive Source Routing (réduction du périmètre)
                                                       ↓
@@ -66,9 +66,11 @@ User → User Entrypoint → Workspace Manager → Master Orchestrator
                                                       ↓
                           Compliance Pre-Screening (filtre public)
                                                       ↓
-                          Artifact Builder (UI React/TS/Tailwind)
+                          Consolidation et contrôles (07)
                                                       ↓
                           Executive Brief (synthèse Markdown lisible)
+                                                      ↓
+                          Artifact Builder (UI React/TS/Tailwind)
                                                       ↓
                           Repository Manager (versioning)
 ```
@@ -131,7 +133,7 @@ Niveau de warning : `Info` | `Caution` | `High caution`.
 - Rapports annuels, URD, integrated reports, rapports de durabilité.
 - Présentations investisseurs, communiqués de presse, pages IR.
 - Registres légaux publics, gazettes officielles.
-- Listes de sanctions (OFAC, EU, UK OFSI, UN, SECO, FATF).
+- Listes de sanctions (OFAC, EU, UK Sanctions List, UN, SECO, FATF).
 - Régulateurs publics, banques centrales, instituts statistiques.
 - Organisations internationales (Banque Mondiale, FMI, OCDE, OMC, UNCTAD, Comtrade, FRED, Eurostat, ECB, ADB, AMF, GCC-Stat).
 - Données douanières publiques.
@@ -146,11 +148,11 @@ Niveau de warning : `Info` | `Caution` | `High caution`.
 - Moody's / Fitch / S&P paid reports.
 - Broker research payant.
 - Gartner / IDC / Forrester payants.
-- Presse paywallée au-delà des snippets publics.
+- Presse payante. Les titres publics servent uniquement à rechercher une source gratuite.
 - Material hacké, doxxing, dark web non corroboré.
 - Profilage personnel privé.
 
-Si une donnée n'est accessible que via une source payante : `Not publicly disclosed — paid_source_required_not_used`.
+Si une donnée n'est accessible que via une source payante, employer `Not performed — source/tool not available` et la note `paid_source_required_not_used`.
 
 ---
 
@@ -179,7 +181,7 @@ Chaque source porte :
 - `api_friendly`, `rss_friendly`, `open_data_friendly`, `scrape_friendly` ;
 - `fragile` ;
 - `avoid` (avec raison) ;
-- `legal_status_estimate` : OK / À vérifier / Avoid.
+- `legal_status_estimate` : Allowed / To be checked / Restricted / Not assessed.
 
 ---
 
@@ -197,14 +199,22 @@ Toute opportunité doit porter :
 - la formulation la plus prudente en meeting senior ;
 - une question de validation.
 
-Score 1–5. Tout score ≥ 4 exige une évidence explicite. Tout score = 5 exige au moins deux points d'évidence indépendants ou est dégradé.
+La seule échelle de pertinence va de 1 à 5. À partir de 4, il faut une preuve directe sur la cible, récente et localisable. Une note de 5 exige en plus un enjeu significatif et deux origines indépendantes. Les reprises du même document comptent une seule fois.
 
-Priorités : A (70–100) / B (50–69) / C (30–49) / Drop (<30).
+| Priorité commerciale | Critère avant contrôle |
+|---|---|
+| A | 4 ou 5, enjeu significatif, deux origines indépendantes et confiance moyenne ou élevée |
+| B | Autres notes de 3 à 5 |
+| C | 2, à surveiller |
+| Drop | 1, à écarter |
 
-La compliance ne peut moduler que selon les règles de l'agent 04 :
-- `conditional_routine` et `conditional_jurisdiction` ne plafonnent pas la priorité ;
-- `requires_compliance_escalation_before_discussion` plafonne à B ;
-- `publicly_blocking_or_prohibited_indicator_identified` bloque.
+La priorité et le droit de discuter d’une piste sont deux décisions distinctes. L’agent 04 retient le statut le plus restrictif entre les constats globaux et ceux de la piste. Une escalade plafonne A à B. Un indicateur bloquant impose `Blocked`. Ces deux cas, la revue manuelle et l’absence de contrôle imposent `hold`. La piste reste dans la revue interne. Seules les pistes A ou B classées `human_review` alimentent les questions à valider par un professionnel. Aucune action externe n’est autorisée.
+
+### Contrôle local et intégration à un agent
+
+Le fichier [SKILL.md](SKILL.md) permet à un agent compatible de suivre le processus. Le [contrat technique](INTEGRATION.md) décrit le contrôle des données et ses limites. Le [cas fictif interactif](examples/demo.html) illustre la distinction entre cycle de trésorerie et encours mobilisable. Le [guide créateur](MARKETPLACE.md) détaille les vérifications à effectuer avant une distribution sur Agensi.
+
+Pour chaque période comparable, le délai client, le délai de rotation des stocks et le délai fournisseur utilisent les soldes moyens et le nombre réel de jours. Le chiffre d’affaires et les achats totaux sont des approximations explicites des ventes et achats à crédit. Sans achats appropriés, le délai fournisseur reste inconnu et le cycle aussi. Le BFR commercial de clôture est calculé séparément. Ce solde ne mesure ni les économies ni un montant finançable.
 
 ---
 
@@ -217,7 +227,7 @@ L'OSINT ne contamine jamais silencieusement :
 - les entités légales ;
 - la base d'évidence d'une opportunité.
 
-Si une opportunité s'appuie sur de l'OSINT, elle doit porter `osint_support_only = true` et le mention `OSINT support only — requires validation`.
+Si une opportunité s'appuie sur de l'OSINT, elle doit porter `osint_support_only = true` et la mention `OSINT support only — requires validation`.
 
 Le cockpit doit afficher l'OSINT dans une zone visuellement distincte, avec niveau de warning et question de validation.
 
@@ -243,7 +253,9 @@ Si un check n'a pas pu être réalisé : `Not performed — source/tool not avai
 
 ## 9. Versioning et workspace
 
-### Workspace par client
+### Workspace privé par client
+
+En dehors du dépôt public uniquement. En l’absence de stockage privé autorisé, travailler en mémoire sans annoncer de sauvegarde. Contrôler l’identité, les droits et la durée de conservation avant toute réutilisation.
 
 ```
 clients/{client_slug}/
@@ -292,6 +304,7 @@ L'artifact final doit inclure au minimum :
 12. Missing Data Tracker
 13. Inference Register
 14. Banker Action Plan
+15. Compliance Pre-Screening
 
 Et trois bannières obligatoires :
 
@@ -299,7 +312,7 @@ Et trois bannières obligatoires :
 - Bannière de disclosure (listed / private / spin-off / carve-out / statutory caveat).
 - Disclaimer compliance + disclaimer OSINT.
 
-En complément de l'artifact, chaque run produit un **Executive Brief** Markdown (voir `prompts/06B_EXECUTIVE_BRIEF_AGENT.md`) : l'essentiel en 30 secondes, top opportunités (scores toujours accompagnés de leur libellé et de la confiance), risques clés 🔴🟠🟢, qualité des données, questions client et légende complète — en langage simple, sans JSON.
+En complément de l'artifact, chaque création ou mise à jour normale produit un **Executive Brief** Markdown (voir `prompts/06B_EXECUTIVE_BRIEF_AGENT.md`) : l'essentiel en 30 secondes, top opportunités (scores toujours accompagnés de leur libellé et de la confiance), risques clés 🔴🟠🟢, qualité des données, questions client et légende complète — en langage simple, sans JSON.
 
 ---
 
@@ -353,7 +366,7 @@ En complément de l'artifact, chaque run produit un **Executive Brief** Markdown
 - Multi-langue.
 - Exports natifs (Notion, Excel, PowerPoint, PDF).
 - Mode API / SaaS personnel.
-- Harness d'évaluation.
+- Évaluation des réponses produites par différents modèles.
 - Agent devil's advocate.
 - Cockpit comparatif (deux clients côte à côte).
 

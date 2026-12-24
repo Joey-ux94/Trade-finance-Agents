@@ -1,0 +1,10 @@
+# Private case files never belong in the public methodology or skill.
+/clients/
+/private/
+/dist/
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/

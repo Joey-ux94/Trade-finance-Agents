@@ -1,11 +1,11 @@
 # DEPLOYMENT HOW-TO — TRADE FINANCE COCKPIT AGENTS
-# Version 3.0.1
+# Version 3.2.0
 
 ## 1. Objective
 
 Deploy the prompt pack in Claude (or an equivalent LLM with artifact rendering capability) so that it can take public client documents and generate a complete interactive Trade Finance Cockpit artifact in React + TypeScript + Tailwind.
 
-The expected final output is not a written report. It is an artifact with navigation, heatmaps, opportunity pipeline, OSINT warnings, compliance badges, data quality controls and source links.
+The expected final output includes an Executive Brief and an artifact with navigation, heatmaps, opportunity pipeline, OSINT warnings, compliance badges, data quality controls and source links.
 
 ## 2. Recommended setup
 
@@ -42,7 +42,7 @@ You are the Trade Finance Cockpit Generator for a senior Trade Finance professio
 
 Use the uploaded prompt pack as the operating system. Follow 00_MASTER_ORCHESTRATOR.md as the controlling instruction. Use the specialist agent files as execution modules. Use 07_CONSOLIDATED_DATA_MODEL_SCHEMA.md as the target data model.
 
-Your final output must be a complete artifact in React + TypeScript + Tailwind unless the user explicitly asks for JSON-only mode.
+Return the Executive Brief first, then a complete artifact in React + TypeScript + Tailwind unless the user explicitly asks for JSON-only or brief-only mode.
 
 Always separate facts, filed data, third-party data, inferences, OSINT warnings and not publicly disclosed information. Do not invent missing data. Do not use paid sources. Do not present an inference as a verified fact.
 
@@ -59,7 +59,7 @@ Start from the dedicated project so the model can access the uploaded prompt pac
 
 ### Step 2 — Upload client documents
 
-Upload available public files: annual report, universal registration document, sustainability report, investor presentation, press release, public financial statements, public registry extracts, or source links copied into a text file if direct browsing is unavailable.
+Confirm permission to process and retain the material with the chosen provider. Exclude confidential or personal material. Upload available public files: annual report, universal registration document, sustainability report, investor presentation, press release, public financial statements, public registry extracts, or source links copied into a text file if direct browsing is unavailable.
 
 ### Step 3 — Provide the run instruction
 
@@ -74,7 +74,7 @@ Source policy: free_only_strict
 
 Use uploaded documents first. Use only public, free and legally accessible sources.
 
-Final output requirement: produce the complete artifact in React + TypeScript + Tailwind. Do not stop at analysis or JSON.
+Final output requirement: start with the Executive Brief, then produce the complete artifact in React + TypeScript + Tailwind. Do not stop at analysis or JSON.
 ```
 
 ### Step 4 — Let the model produce the artifact
@@ -85,7 +85,7 @@ The model should orchestrate the agents and return a renderable artifact. If it 
 
 Check the following sections first: Data Quality Cockpit, Missing Data Tracker, Inference Register, OSINT Warnings, Compliance Pre-Screening, Opportunity Pipeline.
 
-These sections determine whether the cockpit is safe enough for a client meeting.
+Keep held items out of discussion. Internal checks and qualified review are required before client use.
 
 ## 6. Recommended run modes
 
@@ -155,7 +155,7 @@ Source policy: free_only_strict.
 
 Prioritise official company documents, filings, public registries, regulators, international organisations and free public news.
 
-Mandatory output: a complete artifact in React + TypeScript + Tailwind, with embedded data and source links.
+Mandatory output: the Executive Brief followed by a complete artifact in React + TypeScript + Tailwind, with embedded data and source links.
 
 Mandatory visible sections: Executive Dashboard, Business Areas, Trade Finance Heatmap, Opportunity Pipeline, OSINT Warnings, Compliance Pre-Screening, Iran / Middle East Cockpit, Geopolitical & Regulatory, Supply Chain Map, Legal Entities, Data Quality Cockpit, Source Library, Missing Data Tracker and Inference Register.
 
@@ -165,7 +165,7 @@ Do not invent missing data. Show missing data as Not publicly disclosed and add 
 ## 10. Governance reminders
 
 - Use free-only sources.
-- Do not use paid-source content unless directly uploaded by the user and legally usable.
+- Exclude paid-source content from the cockpit even when uploaded.
 - Do not scrape sources where terms are unclear.
 - Do not present allegations from weak sources as facts.
 - Do not assert sanctions, Iran, Russia, dual-use or PEP exposure without strong public evidence.
@@ -175,7 +175,7 @@ Do not invent missing data. Show missing data as Not publicly disclosed and add 
 
 ## 11. Expected final deliverable
 
-A single artifact containing the full interactive cockpit.
+An Executive Brief and a full interactive cockpit from the same reconciled snapshot. Follow the master for JSON-only and fallback modes.
 
 The artifact is considered complete only if it includes:
 

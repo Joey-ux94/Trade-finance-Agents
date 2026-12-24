@@ -1,5 +1,5 @@
 # RUNBOOK — HOW TO USE THE TRADE FINANCE COCKPIT PROMPTS
-# Version 3.0
+# Version 3.2.0
 
 ## Recommended usage
 
@@ -8,6 +8,7 @@ Do not run the entire cockpit in one single prompt unless you have to.
 Use the prompts in this order:
 
 1. `00_MASTER_ORCHESTRATOR.md`
+   - Classify with `00_USER_ENTRYPOINT.md` and plan the private workspace with `12_CLIENT_WORKSPACE_MANAGER_AGENT.md`.
 2. `13_GEO_ADAPTIVE_SOURCE_ROUTING_AGENT.md`
 3. `01_DATA_PRODUCER_AGENT.md`
 4. `02_MARKET_RESEARCH_AGENT.md`
@@ -15,8 +16,9 @@ Use the prompts in this order:
 6. `05_TRADE_FINANCE_OPPORTUNITY_AGENT.md`
 7. `04_COMPLIANCE_PRE_SCREENING_AGENT.md`
 8. `07_CONSOLIDATED_DATA_MODEL_SCHEMA.md`
-9. `06_ARTIFACT_BUILDER_AGENT.md`
-10. `06B_EXECUTIVE_BRIEF_AGENT.md`
+9. `06B_EXECUTIVE_BRIEF_AGENT.md`
+10. `06_ARTIFACT_BUILDER_AGENT.md`
+11. `14_REPOSITORY_MANAGER_AGENT.md` (plan only)
 
 ## Recommended pipeline
 
@@ -46,7 +48,9 @@ Merge all outputs into the consolidated data model.
 
 Apply: deduplication, contradiction resolution, evidence hierarchy, freshness assessment, materiality filtering.
 
-Evidence hierarchy:
+Use the competent authority for legal measures and the applicable filing or restatement for accounting facts. Compare scope, effective date and units before resolving conflicts. Retain unresolved differences as limitations, outside scoring.
+
+Indicative hierarchy for corporate data:
 
 1. official filings;
 2. client-published sources;
@@ -57,13 +61,15 @@ Evidence hierarchy:
 7. inference;
 8. proxy.
 
-### Step 4 — Artifact generation
+Apply 04 and 07 after scoring. For automation see `INTEGRATION.md` and `schemas/review.schema.json`. Check source IDs, origins, amounts, dates and the effective status of each candidate before rendering. If no runner exists, record the manual review and unperformed checks.
 
-Run: Artifact UX/UI Builder Agent.
+### Step 4 — Brief and artifact generation
+
+Run 06B and 06 on the same reconciled snapshot. Lead with the brief.
 
 Input: consolidated cockpit data model.
 
-Output: complete React / TypeScript / Tailwind artifact.
+Output: Executive Brief followed by the React / TypeScript / Tailwind artifact, subject to the master’s mode exceptions.
 
 ## Single-pass emergency mode
 
@@ -74,7 +80,7 @@ If you need a single prompt, paste:
 3. this instruction:
 
 ```markdown
-Run in the strictest available execution mode. If external browsing/tools are unavailable, use Document-Only Mode. Do not claim to have checked sources that were not actually accessed. Produce the consolidated data model first, then generate the artifact only if the data model is sufficiently complete.
+Run in the strictest available execution mode. If external browsing/tools are unavailable, use Document-Only Mode. Do not claim to have checked sources that were not actually accessed. Consolidate first. Apply holds and surface gaps. Return the brief followed by the artifact for supported data.
 ```
 
 ## Critical operational rules
@@ -85,7 +91,7 @@ Run in the strictest available execution mode. If external browsing/tools are un
 - Never present compliance pre-screening as clearance.
 - Never convert every risk into a product opportunity.
 - Every score above 3 needs evidence.
-- Every score of 5 needs at least two evidence points.
+- Every score of 5 needs a material issue and two independent direct origins under 05.
 - If the data is weak, keep the angle but reduce confidence.
 - If exposure is indirect, say indirect.
 - If unavailable, say `Not publicly disclosed`.

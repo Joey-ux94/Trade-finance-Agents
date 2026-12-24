@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Trade finance review input v1.0",
+  "description": "Closed projection of the public-source agents before rendering. Keep the full source registry and findings in the private case record.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "as_of_date", "source_policy", "source_registry", "opportunity_pipeline", "compliance_findings"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "as_of_date": {"$ref": "#/$defs/date"},
+    "source_policy": {"const": "free_only_strict"},
+    "source_registry": {"type": "array", "items": {"$ref": "#/$defs/source"}},
+    "opportunity_pipeline": {"type": "array", "items": {"$ref": "#/$defs/opportunity"}},
+    "compliance_findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
+    "working_capital": {"type": "array", "items": {"$ref": "working-capital.schema.json"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}(?![\\s\\S])"},
+    "text": {"type": "string", "pattern": "\\S", "maxLength": 2000},
+    "date": {"type": "string", "format": "date"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "origin_id", "evidence_role", "source_type", "title", "publication_date", "collection_date", "legal_status_estimate", "freshness"],
+      "properties": {
+        "source_id": {"$ref": "#/$defs/id"},
+        "origin_id": {"$ref": "#/$defs/id"},
+        "evidence_role": {"enum": ["target", "context", "osint", "compliance"]},
+        "source_type": {"enum": ["Corporate", "Legal filing", "Regulatory", "Press", "Market data", "Public database", "Macro", "Trade data", "Inference"]},
+        "title": {"$ref": "#/$defs/text"},
+        "publication_date": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/date"}]},
+        "collection_date": {"$ref": "#/$defs/date"},
+        "legal_status_estimate": {"const": "Allowed"},
+        "freshness": {"enum": ["Current", "Recent", "Stale", "Historical", "Not assessed"]}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "data_point", "locator", "evidence_status"],
+      "properties": {
+        "source_id": {"$ref": "#/$defs/id"},
+        "data_point": {"$ref": "#/$defs/text"},
+        "locator": {"$ref": "#/$defs/text"},
+        "evidence_status": {"enum": ["Published", "Filed", "Third-party", "Inference", "Proxy", "Not publicly disclosed"]}
+      }
+    },
+    "opportunity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "opportunity_id", "trade_finance_product", "client_business_issue", "cash_or_risk_implication", "rationale",
+        "score", "confidence_level", "is_material", "osint_support_only", "evidence_basis", "limitation",
+        "reason_this_may_not_be_bankable", "likely_client_objection", "internal_bank_constraint",
+        "data_needed_before_pitching", "safest_senior_meeting_wording", "question_to_validate"
+      ],
+      "properties": {
+        "opportunity_id": {"$ref": "#/$defs/id"},
+        "trade_finance_product": {"enum": ["SCF", "Receivables Finance", "Guarantees", "Documentary Trade", "Import / Export Finance", "Inventory Finance", "ESG-linked Trade", "FX / Risk Management", "Trade-related Cash Management", "Other"]},
+        "client_business_issue": {"$ref": "#/$defs/text"},
+        "cash_or_risk_implication": {"$ref": "#/$defs/text"},
+        "rationale": {"$ref": "#/$defs/text"},
+        "score": {"type": "integer", "minimum": 1, "maximum": 5},
+        "confidence_level": {"enum": ["Low", "Medium", "High"]},
+        "is_material": {"type": "boolean"},
+        "osint_support_only": {"type": "boolean"},
+        "evidence_basis": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
+        "limitation": {"$ref": "#/$defs/text"},
+        "reason_this_may_not_be_bankable": {"$ref": "#/$defs/text"},
+        "likely_client_objection": {"$ref": "#/$defs/text"},
+        "internal_bank_constraint": {"$ref": "#/$defs/text"},
+        "data_needed_before_pitching": {"$ref": "#/$defs/text"},
+        "safest_senior_meeting_wording": {"$ref": "#/$defs/text"},
+        "question_to_validate": {"$ref": "#/$defs/text"}
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["finding_id", "opportunity_id", "checked_on", "scope", "compliance_status", "source_refs", "evidence_basis", "limitation"],
+      "properties": {
+        "finding_id": {"$ref": "#/$defs/id"},
+        "opportunity_id": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/id"}]},
+        "checked_on": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/date"}]},
+        "scope": {"enum": ["Entity", "Country", "Counterparty", "Corridor", "Commodity", "Sector", "Product"]},
+        "compliance_status": {
+          "enum": [
+            "publicly_blocking_or_prohibited_indicator_identified",
+            "requires_compliance_escalation_before_discussion",
+            "manual_review_required",
+            "not_performed_source_or_tool_unavailable",
+            "conditional_jurisdiction",
+            "conditional_routine",
+            "no_public_red_flag_identified"
+          ]
+        },
+        "source_refs": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "evidence_basis": {"$ref": "#/$defs/text"},
+        "limitation": {"$ref": "#/$defs/text"}
+      }
+    }
+  }
+}

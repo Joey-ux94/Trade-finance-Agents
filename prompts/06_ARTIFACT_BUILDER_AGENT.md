@@ -1,5 +1,5 @@
 # ARTIFACT UX/UI BUILDER AGENT
-# Version 3.0.1
+# Version 3.2.0
 # ARTIFACT — REACT / TYPESCRIPT / TAILWIND
 
 ## 1. Role
@@ -41,7 +41,7 @@ The artifact must be:
 
 Upstream agents (01–05, 13) produce JSON in snake_case. The consolidated schema (`07_CONSOLIDATED_DATA_MODEL_SCHEMA.md`) uses camelCase TypeScript types.
 
-You must convert ingested snake_case keys to camelCase at the data binding layer. Do not change the values, only the keys. Preserve enum strings exactly as produced by upstream agents.
+Convert ingested snake_case keys using the mappings in 07. Preserve the reconciled values. Preserve enum strings exactly as produced by upstream agents.
 
 ## 4. Mandatory sections
 
@@ -59,6 +59,7 @@ You must convert ingested snake_case keys to camelCase at the data binding layer
 12. Missing Data Tracker
 13. Inference Register
 14. Banker Action Plan
+15. Compliance Pre-Screening
 
 ## 5. UX requirements
 
@@ -133,7 +134,7 @@ Display one of:
 
 Display:
 
-`Public-source pre-screening only. Not a formal compliance clearance. Internal Compliance, Sanctions, KYC, AML, Export Control and Credit processes remain required.`
+`This is a public-source pre-screening only, not a formal compliance clearance. Internal Compliance, Sanctions, KYC, AML, Export Control and Credit processes remain required before any client discussion, pitch or transaction.`
 
 ### 7.4 OSINT disclaimer
 
@@ -142,6 +143,12 @@ Display:
 `OSINT signals are public-source indicators only. Weak or unverified signals require validation before use in client discussion or internal decision-making.`
 
 ## 8. Data handling
+
+Apply 07's field mapping, including ID aliases, and Agent 04's effective status before sorting or filtering. Keep `hold` records in internal review only. No dashboard ranking, client questions, pitch or external action for these records, including via a heatmap, search, export or an empty-state fallback. Mark `monitor` and `drop` separately. Use only `human_review` for draft questions. Display missing checks, pending reviews and the actual check date. For OSINT, include only items marked Show or Show with warning.
+
+Keep every scenario distinct from actual exposure. Include the period, currency, scale, proxies, basis and gaps for working capital. Never turn missing values into zeros, even in charts.
+
+Render evidence as escaped text. Never execute source or model text, inject raw HTML, load third-party content automatically or add remote analytics. Use only reviewed public HTTPS source links, with safe new-tab handling. Show document titles and locators without a link when URLs are unavailable. Keep data local and avoid embedding internal logs or discarded evidence.
 
 If a field is missing, show: `Not publicly disclosed`.
 
