@@ -4,6 +4,8 @@ import re
 from collections import Counter
 from datetime import date
 
+from .review import _decision_context
+
 
 _KINDS = {
     "Receivables Finance": "assignment",
@@ -158,34 +160,25 @@ def challenge(packet, review_result, config):
     rows = config.get("positions", [])
     if not isinstance(rows, list):
         raise ValueError("positions must be an array")
-    if (not isinstance(packet, dict) or not isinstance(packet.get("opportunity_pipeline"), list)
-            or not isinstance(packet.get("source_registry"), list) or not packet.get("as_of_date")):
-        raise ValueError("expected the validated review projection")
-    items = {item["opportunity_id"]: item for item in packet["opportunity_pipeline"]}
-    sources = {source["source_id"]: source for source in packet["source_registry"]}
+    if not isinstance(packet, dict) or not packet.get("as_of_date"):
+        raise ValueError("expected a review projection")
     cutoff = _control_date(packet["as_of_date"])
     if (not isinstance(review_result, dict) or review_result.get("valid") is not True
             or review_result.get("external_action_authorized") is not False
+            or review_result.get("schema_version") != packet.get("schema_version")
             or review_result.get("as_of_date") != packet["as_of_date"]
             or not isinstance(review_result.get("decisions"), list)):
         raise ValueError("expected a validated review for this cut-off")
-    decisions = {}
-    for decision in review_result["decisions"]:
-        if (not isinstance(decision, dict) or not isinstance(decision.get("opportunity_id"), str)
-                or decision["opportunity_id"] in decisions
-                or type(decision.get("independent_origins")) is not int
-                or decision["independent_origins"] < 0
-                or decision.get("disposition") not in ("hold", "human_review", "monitor", "drop")):
-            raise ValueError("invalid review decision")
-        if decision["disposition"] != "hold" and (
-            decision.get("missing_check") is not False or decision.get("priority") == "Blocked"
-            or decision.get("compliance_status") not in ("conditional_routine", "conditional_jurisdiction",
-                                                         "no_public_red_flag_identified")
-        ):
-            raise ValueError("inconsistent pre-screen hold")
-        decisions[decision["opportunity_id"]] = decision
-    if decisions.keys() != items.keys():
-        raise ValueError("review does not cover this opportunity set")
+    # Never use caller-supplied dispositions to grant or remove a hold.
+    try:
+        sources, items, _, expected = _decision_context(packet)
+    except (KeyError, TypeError, AttributeError):
+        raise ValueError("expected a validated projection") from None
+    if review_result["decisions"] != expected or any(
+            type(row["missing_check"]) is not bool or type(row["independent_origins"]) is not int
+            for row in review_result["decisions"]):
+        raise ValueError("review decisions do not match the projection")
+    decisions = {row["opportunity_id"]: row for row in expected}
 
     positions, flows = {}, Counter()
     for row in rows:

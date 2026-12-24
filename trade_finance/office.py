@@ -3,6 +3,7 @@
 import re
 from datetime import date
 from decimal import Decimal
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -13,6 +14,12 @@ from .report import _OWNERS, _SCENARIOS
 
 
 _TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
+# Only the reviewed, bundled archives may be copied into an export. Verify
+# the exact bytes that will be opened, before reading any ZIP metadata or XML.
+_APPROVED = {
+    "treasury.xlsx": "cdaecd52c071510bde64920bf02ecda22f5c4f7cad0e18c07c1eea6023fd4a4d",
+    "brief.pptx": "0417261055e125820bb8cb14a3153713b0c489f96eb090e3fd8d3d96140ad988",
+}
 _SHEET = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _LEGS = (("ar", "trade_receivables"), ("inv", "inventory"), ("ap", "trade_payables"))
 _DAYS = ("dso", "dio", "dpo", "ccc")
@@ -151,8 +158,17 @@ def _fill_sheet(xml, values):
 
 
 def _bind(filename, labels, inputs=None):
+    if filename not in _APPROVED:
+        raise ValueError("unknown Office template")
+    template = _TEMPLATES / filename
+    if template.resolve() != template or not template.is_file():
+        raise ValueError("expected a bundled Office template")
+    with template.open("rb") as handle:
+        content = handle.read(1_000_001)
+    if len(content) > 1_000_000 or sha256(content).hexdigest() != _APPROVED[filename]:
+        raise ValueError("Office template integrity check failed")
     out = BytesIO()
-    with ZipFile(_TEMPLATES / filename) as src, ZipFile(out, "w") as dst:
+    with ZipFile(BytesIO(content)) as src, ZipFile(out, "w") as dst:
         for name in src.namelist():
             data = src.read(name)
             if name == "xl/worksheets/sheet1.xml":

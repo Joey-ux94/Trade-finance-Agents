@@ -15,3 +15,5 @@ The local binder in `trade_finance/office.py` maps reviewed fields into the four
 | C25, E25 | Tenor and year basis in days |
 
 Preserve the formula cells and input types. Changing a blue cell is a sensitivity exercise. The status, source references and terms of the checked case remain a snapshot. Reconcile changes in the original inputs and rerun validation before reliance. After editing a template, run `python3 -m unittest discover -s tests -p test_v4.py` and inspect the resulting documents, including a case with missing terms.
+
+Only reviewed templates of up to 1,000,000 bytes are accepted. Before changing the pinned SHA-256 values in `trade_finance/office.py`, review the archive contents, relationships, formulas and embedded metadata. Reject active content, external references, links to private files and personal data. Submit the template and its updated digest together for code review. A failed integrity check is a reason to restore a verified checkout.

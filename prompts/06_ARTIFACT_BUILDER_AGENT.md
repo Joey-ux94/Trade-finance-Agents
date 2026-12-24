@@ -144,11 +144,15 @@ Display:
 
 ## 8. Data handling
 
-Apply 07's field mapping, including ID aliases, and Agent 04's effective status before sorting or filtering. Keep `hold` records in internal review only. No dashboard ranking, client questions, pitch or external action for these records, including via a heatmap, search, export or an empty-state fallback. Mark `monitor` and `drop` separately. Use only `human_review` for draft questions. Display missing checks, pending reviews and the actual check date. For OSINT, include only items marked Show or Show with warning.
+Apply 07's field mapping, including ID aliases, Agent 04's effective status and any additional V4 holds before sorting or filtering. Keep `hold` records in internal review only. No dashboard ranking, client questions, pitch or external action for these records, including via a heatmap, search, export or an empty-state fallback. Mark `monitor` and `drop` separately. Use only `human_review` for draft questions. Display missing checks, pending reviews and the actual check date. For OSINT, include only items marked Show or Show with warning.
 
 Keep every scenario distinct from actual exposure. Include the period, currency, scale, proxies, basis and gaps for working capital. Never turn missing values into zeros, even in charts.
 
-Render evidence as escaped text. Never execute source or model text, inject raw HTML, load third-party content automatically or add remote analytics. Use only reviewed public HTTPS source links, with safe new-tab handling. Show document titles and locators without a link when URLs are unavailable. Keep data local and avoid embedding internal logs or discarded evidence.
+### Safe rendering
+
+- Pass only approved display fields as structured data. Use React text children and context-safe serialization for embedded JSON. Never interpolate evidence into source code, raw HTML, styles, event handlers or dynamic imports. Treat even titles, IDs and labels as untrusted text. Omit restricted data entirely, including hidden fields and logs.
+- Use fixed local components and reviewed dependencies. No automatic network requests, remote assets, telemetry, storage access or dynamic code execution. Only enable user-initiated source links verified under Agent 13. For new tabs use `rel="noopener noreferrer"`. Otherwise show the title and locator as plain text.
+- Treat generated React code as untrusted until reviewed. Render only in a host-isolated preview without credentials, network access or local file permissions. If unavailable, return unexecuted code for review and keep the brief independently usable.
 
 If a field is missing, show: `Not publicly disclosed`.
 

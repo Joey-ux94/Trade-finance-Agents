@@ -1,25 +1,19 @@
 """Optional acceptance test. Requires Playwright and a Chromium browser."""
 
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-from threading import Thread
 from shutil import which
 
 from playwright.sync_api import sync_playwright
 
-directory = Path(__file__).resolve().parents[1] / "examples"
-handler = partial(SimpleHTTPRequestHandler, directory=directory)
-with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
-    Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_port}/demo.html"
+if __package__:
+    from .browser_fixture import DEMO, load_offline
+else:
+    from browser_fixture import DEMO, load_offline
+
+
+with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True, executable_path=which("chromium"))
     for width in (320, 375, 430, 581, 801, 970, 1024, 1280, 1440):
-        page = browser.new_page(viewport={"width": width, "height": 920}, locale="fr-FR")
-        errors, requests = [], []
-        page.on("pageerror", lambda error: errors.append(str(error)))
-        page.on("request", lambda request: requests.append(request.url))
-        page.goto(url)
+        page, errors, requests = load_offline(browser, DEMO, width)
         assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
         slider = page.get_by_role("slider")
         assert page.locator("#cash").inner_text() == "5 M€"
@@ -33,9 +27,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page.get_by_role("link").click()
         assert page.url.endswith("#sources")
         assert page.locator("#sources").evaluate("(el) => el.getBoundingClientRect().top") < 920
-        assert requests == [url], requests
+        assert len(requests) == 1, requests
         assert not errors, errors
         print(f"{width}px passed")
         page.close()
     browser.close()
-    server.shutdown()

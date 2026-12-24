@@ -3,6 +3,8 @@
 
 Produce only the requested internal formats. Freeze the reviewed snapshot after 19. A new source or changed assumption requires a new run. Deliver synthetic examples only when requested. Preserve period, unit, currency, scope, source IDs, proxies, unresolved findings and the actual evidence cutoff. Do not copy raw contracts, logs, hidden signals or meeting scripts into exports.
 
+Use Agent 12's private paths and only trusted templates. Write untrusted labels and identifiers as literal text, never as formulas or active links. Keep formulas confined to the reviewed template. Exclude macros, external connections, linked media and credentials. Check hidden content and metadata before delivery. If the host cannot preserve these protections, provide a plain-text summary with the limitation.
+
 | Audience | Decision to support | Required challenge |
 |---|---|---|
 | Finance specialist | Explain the change in trade working capital | Reconcile both balances, scale, currency and perimeter. |

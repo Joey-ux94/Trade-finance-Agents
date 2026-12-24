@@ -123,6 +123,8 @@ A closing block explaining every convention used above:
 
 ## 6. Output
 
+Escape untrusted labels and excerpts for their Markdown context, including table cells. Omit raw HTML, embedded images, active content and unverified links. Only create reviewed public links under Agent 13. Otherwise cite the document title and locator as plain text. Apply every hold, including additional V4 controls, before selecting questions.
+
 Return the brief as a single Markdown document, recommended filename:
 
 `{slug}_executive_brief_v00X_YYYY-MM-DD.md`

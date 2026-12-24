@@ -10,9 +10,9 @@ from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
 from .contract import schema_text
+from .intake import MAX_BYTES, load_json
 from .treasury import calculate_working_capital
 
-MAX_BYTES = 2_000_000
 BLOCK = "publicly_blocking_or_prohibited_indicator_identified"
 ESCALATE = "requires_compliance_escalation_before_discussion"
 MANUAL = "manual_review_required"
@@ -61,7 +61,7 @@ def _prioritise(item, sources):
                 and source["evidence_role"] == "target"
                 and source["source_type"] != "Inference"
                 and source["freshness"] in ("Current", "Recent")):
-            origins.add(source["origin_id"])
+            origins.add(source["origin_id"].casefold())
     score = item["score"]
     if not origins and (score >= 4 or item["confidence_level"] == "High"):
         raise ValueError("score or confidence requires direct target evidence")
@@ -142,17 +142,10 @@ def _project(packet):
     }
 
 
-def review(packet):
-    """Check one parsed packet. Raises ValueError rather than returning partial results."""
-    metadata = {}
-    if isinstance(packet, dict) and "agent_outputs" in packet:
-        envelope = packet
-        packet = _project(envelope)
-        metadata = envelope["agent_outputs"]["04"].get("pipeline_metadata", {})
-    error = next(VALIDATOR.iter_errors(packet), None)
-    if error:
-        # Never log free text, unknown keys or the full validation exception.
-        raise ValueError(f"{error.json_path}: failed {error.validator} check")
+def _decision_context(packet):
+    """Derive effective dispositions from the checked projection for both entry points."""
+    if packet["source_policy"] != "free_only_strict" or packet["schema_version"] != "1.0":
+        raise ValueError("expected a validated projection")
     cutoff = packet["as_of_date"]
     today = datetime.now(timezone.utc).date().isoformat()
     if cutoff > today:
@@ -160,6 +153,8 @@ def review(packet):
     sources = _index(packet["source_registry"], "source_id")
     for s in sources.values():
         published, collected = s["publication_date"], s["collection_date"]
+        if s["legal_status_estimate"] != "Allowed":
+            raise ValueError("unapproved source")
         if collected > today or (published or collected) > cutoff or (published and published > collected):
             raise ValueError("invalid source chronology")
     opportunities = _index(packet["opportunity_pipeline"], "opportunity_id")
@@ -184,7 +179,22 @@ def review(packet):
             "compliance_status": status, "disposition": disposition,
             "missing_check": MISSING in applicable,
         })
+    return sources, opportunities, findings, decisions
 
+
+def review(packet):
+    """Check one parsed packet. Raises ValueError rather than returning partial results."""
+    metadata = {}
+    if isinstance(packet, dict) and "agent_outputs" in packet:
+        envelope = packet
+        packet = _project(envelope)
+        metadata = envelope["agent_outputs"]["04"].get("pipeline_metadata", {})
+    error = next(VALIDATOR.iter_errors(packet), None)
+    if error:
+        # Never log free text, unknown keys or the full validation exception.
+        raise ValueError(f"{error.json_path}: failed {error.validator} check")
+    cutoff = packet["as_of_date"]
+    sources, _, findings, decisions = _decision_context(packet)
     if "compliance_screening_status" in metadata:
         statuses = {row["compliance_status"] for row in decisions} | findings[None]
         expected = min(statuses, key=STATUSES.index, default=MISSING)
@@ -216,33 +226,10 @@ def review(packet):
     }
 
 
-def _unique_pairs(pairs):
-    data = dict(pairs)
-    if len(data) != len(pairs):
-        raise ValueError("duplicate JSON key")
-    return data
-
-
-def _numeric(token):
-    number = Decimal(token)
-    # JSON Schema integers include values such as 4.0. Preserve precise amounts.
-    if -10**18 < number < 10**18 and number == number.to_integral_value():
-        return int(number)
-    return number
-
-
-def _invalid_constant(_):
-    raise ValueError("non-finite number")
-
-
 def main():
     """Read exactly one UTF-8 JSON object from standard input."""
     try:
-        raw = sys.stdin.buffer.read(MAX_BYTES + 1)
-        if len(raw) > MAX_BYTES:
-            raise ValueError("input exceeds 2000000 bytes")
-        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_pairs,
-                          parse_float=_numeric, parse_constant=_invalid_constant)
+        data = load_json(sys.stdin.buffer.read(MAX_BYTES + 1))
         result = review(data)
     except (UnicodeError, json.JSONDecodeError, RecursionError, DecimalException, OverflowError):
         result = {"valid": False, "error": "invalid JSON, nesting or number"}

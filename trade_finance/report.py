@@ -1,8 +1,11 @@
 """Render a private V4 assessment as a French, self-contained HTML report."""
 
+from base64 import b64encode
 from datetime import date
 from decimal import Decimal
+from hashlib import sha256
 from html import escape
+from unicodedata import category
 
 
 _METRICS = {"dso_days": "Clients", "dio_days": "Stocks", "dpo_days": "Fournisseurs", "ccc_days": "Cycle net"}
@@ -66,7 +69,15 @@ _INPUTS = {
 
 
 def _text(value):
-    return escape(str(value)) if value is not None else _MISSING
+    if value is None:
+        return _MISSING
+    # Make invisible controls and direction overrides visible without altering
+    # ordinary multilingual text or merging labels that differ by a control.
+    visible = "".join(
+        f"⟦U+{ord(ch):04X}⟧" if category(ch) in ("Cc", "Cf", "Cs", "Zl", "Zp") else ch
+        for ch in str(value)
+    )
+    return escape(visible)
 
 
 def _date_label(value):
@@ -197,7 +208,8 @@ def _baseline(base, money):
         track = "<span></span>"
         if value is not None:
             width = Decimal(value) * 100 / longest
-            track = f'<div aria-hidden="true"><i style="width:{width:.3f}%"></i></div>'
+            track = (f'<svg aria-hidden="true"><rect width="{width:.3f}%" '
+                     'height="100%" rx="6"></rect></svg>')
         bars += f'<div class="bar"><span>{title}</span>{track}<b>{_days(value)}</b></div>'
     return f"""<article class="dark">
       <div class="row">
@@ -339,10 +351,9 @@ strong.down{color:var(--rust)}
 .row b{font-size:1.34rem}
 .chart{display:grid;gap:14px;margin:24px 0}
 .bar{display:grid;grid-template-columns:98px 1fr auto;align-items:center;gap:10px;font-size:.93rem}
-.bar div{background:#34565a;border-radius:6px;height:12px}
-.bar i{display:block;background:#90e3bf;height:100%;border-radius:inherit}
-.bar:nth-child(2) i{background:#a1ceff}
-.bar:nth-child(3) i{background:#ffcb91}
+.bar svg{width:100%;height:12px;background:#34565a;border-radius:6px;fill:#90e3bf}
+.bar:nth-child(2) svg{fill:#a1ceff}
+.bar:nth-child(3) svg{fill:#ffcb91}
 #scenarios label{grid-template-columns:auto 1fr;align-items:center;gap:18px;margin-bottom:15px}
 .strip{display:grid;grid-template-columns:repeat(3,1fr);background:var(--tint);padding:12px;gap:7px;
        margin-block:14px;border-radius:12px}
@@ -353,7 +364,7 @@ article>.note,details,article>strong+p{margin-top:12px}
 summary{cursor:pointer;font-weight:650;color:var(--accent);padding:8px 0}
 details p{font-size:.89rem}
 table{width:100%;border-collapse:collapse;font-size:.9rem;text-align:left;table-layout:auto}
-th,td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere;unicode-bidi:isolate}
 th{font-weight:630}
 th:first-child{padding-left:0}
 thead{color:var(--muted);font-size:.82rem}
@@ -409,6 +420,19 @@ for (const block of document.querySelectorAll('.switch')) {
 """
 
 
+def _fingerprint(content):
+    """CSP sources cover exactly the static UTF-8 blocks shipped with this module."""
+    return "'sha256-" + b64encode(sha256(content.encode("utf-8")).digest()).decode("ascii") + "'"
+
+
+_POLICY = (
+    "default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; "
+    "connect-src 'none'; frame-src 'none'; worker-src 'none'; "
+    "script-src-attr 'none'; style-src-attr 'none'; "
+    f"script-src {_fingerprint(_SCRIPT)}; style-src {_fingerprint(_STYLES)}"
+)
+
+
 def render(result, synthetic=False):
     """Present a validated V4 result without copying raw input or permitting outreach."""
     if (result.get("valid") is not True or result.get("external_action_authorized") is not False
@@ -438,8 +462,9 @@ def render(result, synthetic=False):
 <html lang="fr">
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="{_POLICY}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>{company} · Trade Finance · {label}</title>
   <style>{_STYLES}</style>
 </head>

@@ -37,7 +37,9 @@ python3 -m venv .venv
 .venv/bin/python scripts/build_skill.py
 ```
 
-Optional browser tests require Playwright and Chromium. Run `python3 scripts/test_demo.py` for the original interactive demo at nine viewport widths and `python3 -m scripts.test_cockpit` for all ten roles, scenarios, holds and evidence navigation at eleven viewport widths. Each test uses a temporary local server.
+Optional browser tests require Playwright and Chromium. Run `python3 scripts/test_demo.py` for the original interactive demo at nine viewport widths and `python3 -m scripts.test_cockpit` for all ten roles, scenarios, holds and evidence navigation at eleven viewport widths. Both tests serve only the selected HTML document in an offline browser without starting a web server.
+
+Read [SECURITY.md](SECURITY.md) before connecting an agent. The host enforces isolation, tool permissions and spending approvals. The Python engine performs local checks and cannot grant permission to act. Skill release 4.0.1 preserves the v1.0 input contract and V4.0 result version.
 
 The example returns a 60-day cash conversion cycle and a provisional priority A on hold. Keep private workspaces outside the repository. No optional comparison or paid service runs in these commands.
 

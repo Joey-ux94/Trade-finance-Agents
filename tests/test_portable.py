@@ -83,6 +83,24 @@ class PortableTests(unittest.TestCase):
         args = {"packet": packet, "review_result": result, "config": self.fixtures["controls"]}
         self.invoke("challenge", json.dumps(args).encode(), invalid=True)
 
+    def test_monitor_decision_cannot_be_promoted_in_transit(self):
+        packet = json.loads(json.dumps(self.fixtures["review"]))
+        packet["opportunity_pipeline"][0]["score"] = 2
+        packet["source_registry"].append(dict(
+            packet["source_registry"][0], source_id="R", origin_id="regulator",
+            source_type="Regulatory", evidence_role="compliance"))
+        packet["compliance_findings"] = [{
+            "finding_id": "F", "opportunity_id": "O1", "scope": "Product",
+            "checked_on": packet["as_of_date"], "compliance_status": "conditional_routine",
+            "source_refs": ["R"], "evidence_basis": "Test", "limitation": "Synthetic",
+        }]
+        result = review(packet)
+        self.assertEqual(result["decisions"][0]["disposition"], "monitor")
+        args = {"packet": packet, "review_result": result, "config": self.fixtures["controls"]}
+        self.invoke("challenge", json.dumps(args).encode())
+        result["decisions"][0]["disposition"] = "human_review"
+        self.invoke("challenge", json.dumps(args).encode(), invalid=True)
+
     def test_precise_decimal_numbers_and_large_companyfacts(self):
         request = companyfacts_input()
         request["companyfacts"]["entityName"] = "a" * 2_100_000

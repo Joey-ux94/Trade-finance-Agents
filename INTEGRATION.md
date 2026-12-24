@@ -18,6 +18,17 @@ For the packaged skill, the equivalent entry point is `python3 scripts/check_coc
 
 The synthetic Ateliers Boréal case should produce 50 collection days, 60 inventory days, 50 payable days and a 60-day cash conversion cycle. Closing trade working capital is EUR 65 million, up EUR 8 million. The candidate has two origins and provisional priority A. No public check was provided, so its disposition is `hold`. A successful run allows **no external action**.
 
+## Security contract for the host
+
+1. Install verified code separately from case data. Use a fresh private workspace per run, a trusted working directory, read-only code and a low-privilege process without network, credentials, inherited tool permissions or unrelated files. Enforce time, memory, process and output limits. Set a private umask for redirected output. Disable raw input and output logging. On shared infrastructure keep each tenant isolated.
+2. The host chooses the executable, fixed arguments and output parent. Never derive them from a document, identifier or tool result. Use a parent owned by the runner without untrusted writers or symlinks. Use an isolated interpreter for the single-file scripts, for example `python3 -I scripts/check_cockpit.py` from the extracted ZIP with approved dependencies preinstalled. Never run a script supplied in a case.
+3. Keep the public reader, local calculator and optional quoted comparison in separate permission contexts. Treat all evidence and previous results as data. Reconcile approval with the live host and the exact operation. Disable spending and outbound actions by default. Never allow a case to modify this policy.
+4. Require the exact reviewed projection for each downstream call. The challenge step recomputes classifications and compares the entire decision sequence. Any mismatch stops the run. Matching decisions cannot establish the authenticity of the underlying data. Keep the reviewed input and results paired immutably in the host, including on refresh. Only the original checker performs full projection schema validation.
+
+All JSON entry points reject duplicate keys and non-finite numbers. The byte limits below apply before parsing. Additional limits are 32 nesting levels, 64 characters per numeric token and a decimal exponent between −100 and 100. The structural budget counts opening brackets, opening braces and commas outside strings. It is 100,000 per request or 2,500,000 for SEC intake. Do not truncate a packet or omit checks to fit a limit. Direct Python callers handling external bytes should use `trade_finance.intake.load_json` before calling the analysis functions.
+
+Review text rejects invalid Unicode surrogates, directional overrides and isolates, and C0/C1 controls other than tabs and line breaks. The HTML renderer displays remaining invisible formatting controls explicitly. Origin labels differing only in ASCII case count once. Preserve all original citations privately. Use stable IDs and never infer identity from spelling alone.
+
 ## V4 in a local checkout
 
 The original interface below stays available. V4 is a second entry point. It checks the original packet again, selects one reporting perimeter and evaluates the additional controls before rendering any result.

@@ -2,27 +2,28 @@
 
 import argparse
 import json
+import os
 import sys
 from decimal import Decimal, DecimalException
 from pathlib import Path
 
 from .challenge import challenge
 from .peers import benchmark
-from .review import MAX_BYTES, _invalid_constant, _numeric, _project, _unique_pairs, review
+from .intake import MAX_BYTES, load_json
+from .review import _project, review
 from .scenarios import run_scenarios
-
-
-def _load(raw):
-    if len(raw) > MAX_BYTES:
-        raise ValueError("assessment exceeds 2000000 bytes")
-    return json.loads(raw.decode("utf-8"), parse_float=_numeric, parse_constant=_invalid_constant,
-                      object_pairs_hook=_unique_pairs)
 
 
 def demo():
     directory = Path(__file__).resolve().parents[1] / "examples"
-    return {key: _load((directory / f"{key}.json").read_bytes())
-            for key in ("review", "scenarios", "peers", "controls")}
+    example = {}
+    for key in ("review", "scenarios", "peers", "controls"):
+        path = directory / f"{key}.json"
+        if path.resolve() != path or not path.is_file():
+            raise ValueError("expected a bundled demonstration file")
+        with path.open("rb") as source:
+            example[key] = load_json(source.read(MAX_BYTES + 1))
+    return example
 
 
 def _profiles(analysis, peers, controls, decisions, products):
@@ -116,11 +117,27 @@ def export(data, directory, *, bundle=False, synthetic=False):
         from .report import render
         files["cockpit.html"] = render(result, synthetic=synthetic).encode("utf-8")
         files["assessment.json"] = json.dumps(result, indent=2, allow_nan=False).encode("utf-8")
-    directory = Path(directory)
+    _write_private(Path(directory), files)
+
+
+def _write_private(directory, files):
+    """Reserve a new private folder, with exclusive, owner-only file creation."""
+    if directory.parent.is_symlink():
+        raise ValueError("choose a private parent directory without a symbolic link")
     directory.mkdir(mode=0o700, exist_ok=False)
-    for name, content in files.items():
-        with (directory / name).open("xb") as target:
-            target.write(content)
+    created = []
+    try:
+        for name, content in files.items():
+            path = directory / name
+            with open(path, "xb", opener=lambda p, flags: os.open(p, flags, 0o600)) as target:
+                created.append(path)
+                target.write(content)
+    except OSError:
+        # Never recursively delete a path or remove files we did not create.
+        for path in created:
+            path.unlink(missing_ok=True)
+        directory.rmdir()
+        raise
 
 
 def main():
@@ -132,7 +149,7 @@ def main():
     if (args.output in ("office", "bundle")) != (args.directory is not None):
         parser.error("use --directory only and always with office or bundle")
     try:
-        data = demo() if args.demo else _load(sys.stdin.buffer.read(MAX_BYTES + 1))
+        data = demo() if args.demo else load_json(sys.stdin.buffer.read(MAX_BYTES + 1))
         if args.directory is not None:
             export(data, args.directory, bundle=args.output == "bundle", synthetic=args.demo)
         elif args.output == "html":
@@ -142,7 +159,9 @@ def main():
             print(json.dumps(assess(data), allow_nan=False))
     except (UnicodeError, json.JSONDecodeError, RecursionError, DecimalException, OverflowError):
         parser.exit(2, "Invalid JSON, nesting or number. No result.\n")
-    except (ValueError, OSError) as exc:
+    except OSError:
+        parser.exit(2, "File operation failed. Use a new directory in a private writable location.\n")
+    except ValueError as exc:
         parser.exit(2, f"Assessment failed: {exc}\n")
 
 

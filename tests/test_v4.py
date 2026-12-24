@@ -148,6 +148,7 @@ class V4Tests(unittest.TestCase):
         self.output.mkdir()
         existing = self.output / "tresorerie.xlsx"
         existing.write_bytes(b"prior")
-        cli("--output", "office", "--directory", self.output, "--demo", code=2)
+        result = cli("--output", "office", "--directory", self.output, "--demo", code=2)
+        self.assertNotIn(str(self.output).encode(), result.stderr)
         self.assertEqual(existing.read_bytes(), b"prior")
         self.assertEqual(list(self.output.iterdir()), [existing])

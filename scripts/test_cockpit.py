@@ -1,23 +1,17 @@
 """Optional browser regression check. Run with python3 -m scripts.test_cockpit."""
 
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import which
 from tempfile import TemporaryDirectory
-from threading import Thread
 
 from playwright.sync_api import sync_playwright
 
+from scripts.browser_fixture import DEMO, load_offline
 from trade_finance.v4 import demo, export
 
 
-def check_page(browser, url, width):
-    page = browser.new_page(viewport={"width": width, "height": 940}, locale="fr-FR")
-    errors, requests = [], []
-    page.on("pageerror", lambda e: errors.append(str(e)))
-    page.on("request", lambda r: requests.append(r.url))
-    page.goto(url)
+def check_page(browser, document, width):
+    page, errors, requests = load_offline(browser, document, width)
     fits = "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
     assert page.evaluate(fits)
     role = page.get_by_role("combobox", name="Lecture par métier")
@@ -42,26 +36,37 @@ def check_page(browser, url, width):
     assert page.evaluate(fits)
     page.get_by_role("link", name="Sources").click()
     assert page.url.endswith("#sources")
-    assert requests == [url] and not errors, (requests, errors)
+    assert page.locator("#sources").get_by_text("Échéance ⟦U+0009⟧2025").count() == 1
+    assert len(requests) == 1 and not errors, (requests, errors)
     print(f"{width}px passed")
     page.close()
+
+
+def check_demo(browser, document):
+    page, errors, requests = load_offline(browser, document, 375)
+    slider = page.get_by_role("slider")
+    slider.press("Home")
+    assert page.locator("#cash").inner_text() == "0 M€"
+    slider.press("End")
+    assert page.locator("#cash").inner_text() == "15 M€"
+    assert len(requests) == 1 and not errors, (requests, errors)
+    page.close()
+    print("Static demo passed")
 
 
 def main():
     with TemporaryDirectory() as tmp, sync_playwright() as pw:
         folder = Path(tmp) / "trial"
-        export(demo(), folder, bundle=True, synthetic=True)
-        handler = partial(SimpleHTTPRequestHandler, directory=folder)
-        with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
-            Thread(target=server.serve_forever, daemon=True).start()
-            url = f"http://127.0.0.1:{server.server_port}/cockpit.html"
-            browser = pw.chromium.launch(executable_path=which("chromium"), headless=True)
-            try:
-                for width in (320, 375, 430, 581, 661, 801, 930, 931, 1024, 1280, 1440):
-                    check_page(browser, url, width)
-            finally:
-                browser.close()
-                server.shutdown()
+        data = demo()
+        data["review"]["source_registry"][0]["title"] = "Échéance \t2025"
+        export(data, folder, bundle=True, synthetic=True)
+        browser = pw.chromium.launch(executable_path=which("chromium"), headless=True)
+        try:
+            check_demo(browser, DEMO)
+            for width in (320, 375, 430, 581, 661, 801, 930, 931, 1024, 1280, 1440):
+                check_page(browser, folder / "cockpit.html", width)
+        finally:
+            browser.close()
 
 
 if __name__ == "__main__":

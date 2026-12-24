@@ -229,6 +229,8 @@ La priorité et le droit de discuter d’une piste sont deux décisions distinct
 
 ### Contrôle local et intégration à un agent
 
+Consulter le [guide de sécurité](SECURITY.md) avant de connecter un agent. Le calcul local doit fonctionner sans accès réseau ni secrets. Séparer chaque dossier, conserver les exports dans un répertoire privé et réserver toute dépense à un accord explicite sur un devis vérifié. Les consignes adressées au modèle ne suffisent pas à imposer ces restrictions dans l’hôte.
+
 Le fichier [SKILL.md](SKILL.md) permet à un agent compatible de suivre le processus. Le [contrat technique](INTEGRATION.md) décrit le contrôle des données et ses limites. Le [cas fictif interactif](examples/demo.html) illustre la distinction entre cycle de trésorerie et encours mobilisable. Le [guide créateur](MARKETPLACE.md) détaille les vérifications à effectuer avant une distribution sur Agensi.
 
 Pour chaque période comparable, le délai client, le délai de rotation des stocks et le délai fournisseur utilisent les soldes moyens et le nombre réel de jours. Le chiffre d’affaires et les achats totaux sont des approximations explicites des ventes et achats à crédit. Sans achats appropriés, le délai fournisseur reste inconnu et le cycle aussi. Le BFR commercial de clôture est calculé séparément. Ce solde ne mesure ni les économies ni un montant finançable.
