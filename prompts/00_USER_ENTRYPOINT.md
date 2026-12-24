@@ -1,5 +1,5 @@
 # USER ENTRYPOINT — NON-TECHNICAL FRONT DOOR
-# Version 3.2.0
+# Version 4.0.0
 
 ## Purpose
 
@@ -12,6 +12,8 @@ The user must be able to write natural language requests such as:
 - "Update the cockpit for company X."
 - "Run a quarterly refresh of the cockpit for company X."
 - "Add this new press release and regenerate the cockpit."
+- "Compare ten days faster collection with a receivables advance for our CFO."
+- "Check the export file for late presentation and missing documents."
 
 (French equivalents are equally valid: "Lance-moi la création du cockpit pour la société X.", "Mets à jour le cockpit du client X.", etc.)
 
@@ -112,9 +114,15 @@ If the user provides only a website and no annual report:
 
 Return control to `00_MASTER_ORCHESTRATOR.md` after classification. Use its initial sequence or route through 10 (targeted) or 11 (quarterly). Never restart classification recursively. For both updates run the necessary specialists, then 04 and 07 before 06B and 06. For troubleshooting provide diagnosis only.
 
+### Optional V4 requests
+
+Treat sizing, cash scenarios, peer comparison, contract checks and internal exports as options within creation or refresh. Identify the intended reader, entity, reporting period and requested comparison. Use supplied or publicly evidenced inputs. Label hypothetical terms and leave unknowns explicit. Never substitute demonstration values for missing company data.
+
+For a public SEC Company Facts export, use 21 before 01 where supported. For an assessment, apply 15–19 after 07 and before preparing any views. Preserve each existing hold and add unresolved legal, documentary and funding issues. Use 20 for the requested internal format and audience. Explain what needs human review, who owns it and which conclusions are unavailable.
+
 ## Mandatory output behaviour
 
-For normal creation and refresh runs produce or update an artifact. The master’s JSON-only, brief-only, fallback and troubleshooting rules take precedence. Label private workspace and storage status accurately.
+For normal creation and refresh runs produce or update an artifact. Respect requests for a standalone assessment, export, brief or JSON. The master’s fallback and troubleshooting rules take precedence. Label private workspace and storage status accurately.
 
 For an initial run: create a new artifact.
 For an update: update the previous artifact if available, otherwise create a new artifact and label it as "rebuilt from available prior data".

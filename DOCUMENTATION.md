@@ -1,17 +1,14 @@
 # Documentation — Trade Finance Cockpit Factory
 
-Walkthrough complet en français. Ce document est le point d'entrée pédagogique pour comprendre l'architecture, les flux et les règles du framework.
+Cette documentation explique le parcours de revue documentaire et les analyses facultatives de la version 4. Le contrôle des données de la version 3.2 reste compatible avec les dossiers existants.
 
-Pour l'utilisation pratique, voir aussi :
-- `prompts/08_RUNBOOK.md` — séquence d'exécution recommandée
-- `prompts/09_DEPLOYMENT_HOWTO.md` — déploiement avec Claude
-- `prompts/00_USER_ENTRYPOINT.md` — front-door non-technique
+Pour démarrer, consulter le [guide utilisateur](prompts/00_USER_ENTRYPOINT.md), le [déroulé des contrôles](prompts/08_RUNBOOK.md) ou le [guide de déploiement](prompts/09_DEPLOYMENT_HOWTO.md).
 
 ---
 
 ## 1. Objectif du framework
 
-Produire, à partir de documents publics, un cockpit Trade Finance utilisable en préparation d'un rendez-vous client senior, livré en deux couches issues du même modèle de données : un **Executive Brief** Markdown en langage simple (lisible en moins de 5 minutes) et un **artifact interactif** React / TypeScript / Tailwind.
+À partir de documents publics, préparer un entretien de financement du commerce international. La synthèse Markdown et le cockpit interactif React / TypeScript / Tailwind exploitent les mêmes données contrôlées. Sur demande, la V4 permet aussi de simuler les besoins de trésorerie, d’examiner les conditions juridiques et documentaires ou de produire des supports de décision internes.
 
 Le cockpit doit :
 
@@ -45,9 +42,21 @@ Le framework est une chaîne d'agents spécialisés, chacun avec une responsabil
 | 09 | Deployment How-To | Setup Claude |
 | 10 | Update On-Demand | Mise à jour ciblée |
 | 11 | Update Quarterly | Mise à jour trimestrielle |
-| 12 | Client Workspace Manager | UX repository |
+| 12 | Client Workspace Manager | Séparation des dossiers privés |
 | 13 | Geo-Adaptive Source Routing | Routage sources |
-| 14 | Repository Manager | Versioning fichiers |
+| 14 | Repository Manager | Plan de versionnement des fichiers |
+
+### Modules facultatifs de la V4
+
+| N° | Module | Question traitée |
+|---|---|---|
+| 15 | [Montant et coût du financement](prompts/15_FINANCIAL_OPPORTUNITY_SIZING.md) | Quelle avance sur créances pourrait-on simuler après plafonds, intérêts et commissions ? |
+| 16 | [Simulation du BFR](prompts/16_WORKING_CAPITAL_SIMULATOR.md) | Quel serait l’effet ponctuel d’une variation des délais clients, stocks ou fournisseurs ? |
+| 17 | [Comparaison sectorielle](prompts/17_PEER_BENCHMARK.md) | Quels groupes sont comparables pour chaque ratio et lesquels faut-il exclure ? |
+| 18 | [Revue juridique et documentaire](prompts/18_LEGAL_CONTRACT_REVIEW.md) | Quelles clauses, pièces ou dates restent à vérifier ? |
+| 19 | [Examen contradictoire](prompts/19_RED_TEAM_REVIEW.md) | Quelles hypothèses ou utilisations multiples du même flux imposent une suspension ? |
+| 20 | [Supports de décision](prompts/20_EXECUTIVE_EXPORT.md) | Quelles décisions préparer pour chacun des dix profils et quelles réserves conserver ? |
+| 21 | [Import de données financières](prompts/21_FINANCIAL_DATA_CONNECTOR.md) | Quelles données d’un fichier public SEC Company Facts peut-on rapprocher du rapport annuel ? |
 
 ### Flux principal (création initiale)
 
@@ -56,7 +65,9 @@ User → Master Orchestrator → User Entrypoint → Workspace Manager
                                                       ↓
                   Geo-Adaptive Source Routing (réduction du périmètre)
                                                       ↓
-                          Data Producer (faits, filings, macro, news)
+                          Import SEC facultatif (21) puis vérification
+                                                      ↓
+                          Data Producer (faits, dépôts, indicateurs)
                                                       ↓
                           Market Research (sector, peers, themes)
                                                       ↓
@@ -68,11 +79,16 @@ User → Master Orchestrator → User Entrypoint → Workspace Manager
                                                       ↓
                           Consolidation et contrôles (07)
                                                       ↓
+                          Analyse V4 facultative (15–19)
+                          et intégration des suspensions (07)
+                                                      ↓
                           Executive Brief (synthèse Markdown lisible)
                                                       ↓
                           Artifact Builder (UI React/TS/Tailwind)
                                                       ↓
-                          Repository Manager (versioning)
+                          Exports internes demandés (20)
+                                                      ↓
+                          Plan de versionnement (14)
 ```
 
 ---
@@ -133,11 +149,12 @@ Niveau de warning : `Info` | `Caution` | `High caution`.
 - Rapports annuels, URD, integrated reports, rapports de durabilité.
 - Présentations investisseurs, communiqués de presse, pages IR.
 - Registres légaux publics, gazettes officielles.
-- Listes de sanctions (OFAC, EU, UK Sanctions List, UN, SECO, FATF).
+- Listes et règlements de sanctions des autorités compétentes (OFAC, UE, Royaume-Uni, ONU, SECO).
+- Déclarations du GAFI relatives aux juridictions sous surveillance ou faisant l’objet d’un appel à l’action. Une surveillance renforcée ne suffit pas à établir une interdiction.
 - Régulateurs publics, banques centrales, instituts statistiques.
 - Organisations internationales (Banque Mondiale, FMI, OCDE, OMC, UNCTAD, Comtrade, FRED, Eurostat, ECB, ADB, AMF, GCC-Stat).
 - Données douanières publiques.
-- Presse libre et reputable.
+- Presse accessible gratuitement et de réputation établie.
 - RSS et open data.
 
 ### Interdit
@@ -149,7 +166,7 @@ Niveau de warning : `Info` | `Caution` | `High caution`.
 - Broker research payant.
 - Gartner / IDC / Forrester payants.
 - Presse payante. Les titres publics servent uniquement à rechercher une source gratuite.
-- Material hacké, doxxing, dark web non corroboré.
+- Données volées, divulgation d’informations personnelles, contenus issus du dark web.
 - Profilage personnel privé.
 
 Si une donnée n'est accessible que via une source payante, employer `Not performed — source/tool not available` et la note `paid_source_required_not_used`.
@@ -216,6 +233,12 @@ Le fichier [SKILL.md](SKILL.md) permet à un agent compatible de suivre le proce
 
 Pour chaque période comparable, le délai client, le délai de rotation des stocks et le délai fournisseur utilisent les soldes moyens et le nombre réel de jours. Le chiffre d’affaires et les achats totaux sont des approximations explicites des ventes et achats à crédit. Sans achats appropriés, le délai fournisseur reste inconnu et le cycle aussi. Le BFR commercial de clôture est calculé séparément. Ce solde ne mesure ni les économies ni un montant finançable.
 
+### Contrôles supplémentaires de la V4
+
+Le module 18 examine les conditions déclarées des cessions de créances, crédits documentaires et garanties indépendantes. Il relève notamment les écarts de dates, les pièces manquantes et les incertitudes sur la cessibilité. Les autres instruments demandent un examen juridique spécifique. L’outil ne peut établir ni l’authenticité d’une pièce ni la validité d’une clause.
+
+Le module 19 vérifie si plusieurs pistes reposent sur le même flux et si celui-ci fait déjà l’objet d’un financement. Toute suspension supplémentaire impose `hold` à la piste concernée, même si sa priorité est A. Le statut de conformité initial reste visible. Les contrôles incomplets et les suspensions antérieures restent à traiter à chaque mise à jour. Seul un professionnel habilité peut examiner les justificatifs et décider de la suite.
+
 ---
 
 ## 7. Séparation OSINT (agent 03)
@@ -229,7 +252,7 @@ L'OSINT ne contamine jamais silencieusement :
 
 Si une opportunité s'appuie sur de l'OSINT, elle doit porter `osint_support_only = true` et la mention `OSINT support only — requires validation`.
 
-Le cockpit doit afficher l'OSINT dans une zone visuellement distincte, avec niveau de warning et question de validation.
+Le cockpit présente les seuls signaux autorisés dans une zone distincte, avec un niveau d’alerte. Les éléments à examiner en interne restent exclus des supports de réunion et des données embarquées. Une vérification interne remplace toute question client sur une piste suspendue.
 
 ---
 
@@ -248,6 +271,42 @@ Si un check n'a pas pu être réalisé : `Not performed — source/tool not avai
 - **LIGHT** : premier passage, peu de documents, time-boxed.
 - **STANDARD** : recommandé par défaut.
 - **DEEP** : préparation RFP, account planning, sector head meeting.
+
+### Essai local reproductible
+
+Pour obtenir le tableau de bord, les résultats JSON, le modèle Excel et la présentation PowerPoint en une seule exécution, installer les dépendances indiquées dans `requirements.txt` puis lancer la commande suivante depuis la racine du dépôt.
+
+```sh
+python3 -m trade_finance.v4 --demo --output bundle --directory ../essai-v4
+```
+
+Ouvrir `cockpit.html` dans le nouveau répertoire. Sélectionner la vue de la trésorerie, puis celle du CFO. Passer au scénario de tension, vérifier le plafond débiteur dans le détail de l’avance et retrouver les contrôles qui suspendent la piste. Le mode `bundle` exige un dossier inexistant pour préserver les analyses précédentes.
+
+Pour tester les formats séparément, le premier appel ci-dessous vérifie le dossier brut de la version 3.2. Les trois suivants utilisent les mêmes données fictives et les hypothèses de la V4.
+
+```sh
+python3 -m trade_finance < examples/review.json
+python3 -m trade_finance.v4 --demo --output json
+python3 -m trade_finance.v4 --demo --output html
+python3 -m trade_finance.v4 --demo --output office --directory ../nouvel-export-prive
+```
+
+Les formats JSON et HTML sont transmis sur la sortie standard. Pour les documents Office, choisir un nouveau répertoire privé en dehors du dépôt. Le classeur `tresorerie.xlsx` reprend le premier scénario opérationnel. La présentation `comite.pptx` en compare au maximum deux, dans l’ordre fourni. Conserver le JSON pour consulter toutes les hypothèses, les contrôles et les autres scénarios. Aucune de ces commandes ne publie les résultats.
+
+Dans le cas fictif, le BFR commercial passe de 57 à 65 M€ en 2025. Une réduction de dix jours des délais clients et de stockage libérerait ponctuellement **16 M€**. Le scénario de tension absorberait **15,5 M€**. L’avance sur créances, étudiée séparément, donnerait **23,7 M€ nets** après 0,3 M€ de coûts. Ces montants ne se cumulent pas. Le financement reste hypothétique et la piste suspendue.
+
+### Dossier réel
+
+Retirer `--demo` et transmettre sur l’entrée standard un objet JSON privé avec exactement quatre clés, par exemple via `python3 -m trade_finance.v4 < ../prive/analyse.json`.
+
+| Clé | Contenu attendu |
+|---|---|
+| `review` | Entrée brute de la revue 3.2, au format `schema_version = "1.0"`, avec les observations financières d’origine |
+| `scenarios` | Périmètre, période, devise, unité et au moins une simulation de délais ou de financement |
+| `peers` | Échantillon de comparaison à la même date d’analyse, ou `null`. La médiane exige au moins trois comparables par indicateur. |
+| `controls` | Positions, flux, éléments contractuels et hypothèses à examiner. Un objet vide suspend toutes les pistes. |
+
+Utiliser les références de dépôt et les hypothèses propres au dossier. Les chiffres fictifs ne complètent jamais des données manquantes. Si un contrôle échoue, écarter les résultats concernés jusqu’à correction. Sans outil d’exécution, préciser les vérifications effectuées manuellement et celles restant à faire. Ne jamais présenter une simulation comme une liquidité disponible.
 
 ---
 
@@ -282,7 +341,7 @@ Lowercase ASCII hyphen-separated, dérivé du nom client.
 | Quarterly update | `{slug}_cockpit_v00X_quarterly_QX_YYYY.tsx` |
 | Executive Brief | `{slug}_executive_brief_v00X_YYYY-MM-DD.md` (même version que l'artifact) |
 
-Toujours préserver les versions antérieures. Ne jamais écraser.
+Ne jamais écraser une version antérieure. Appliquer les règles de conservation et de suppression du stockage privé aux archives comme aux exports.
 
 ---
 
@@ -345,7 +404,7 @@ En complément de l'artifact, chaque création ou mise à jour normale produit u
 ### Contributeur ou développeur prompt
 
 1. `prompts/07_CONSOLIDATED_DATA_MODEL_SCHEMA.md`
-2. Chaque agent dans l'ordre 01 → 14
+2. Les agents dans l’ordre du [déroulé](prompts/08_RUNBOOK.md) et les modules V4 pertinents
 3. `CONTRIBUTING.md`
 
 ---
@@ -354,8 +413,9 @@ En complément de l'artifact, chaque création ou mise à jour normale produit u
 
 - Le framework dépend du modèle LLM utilisé. La qualité varie avec le modèle.
 - Les sources gratuites sont parfois fragiles ou ToS-incertaines.
-- Le rendu artifact dépend du client (Claude.ai supporte ; autres clients à vérifier).
-- Les sections sectorielles (supply chain, peers) restent génériques tant qu'aucun overlay sectoriel n'est ajouté.
+- Le rendu React dépend de l’hôte. Le rapport HTML local est disponible pour l’évaluation V4.
+- Les comparaisons reposent sur les données fournies. L’outil vérifie les codes et les périodes. La pertinence économique de l’échantillon relève de l’analyste.
+- Le connecteur 21 exploite hors ligne un fichier public SEC Company Facts compatible. Il faut vérifier les concepts comptables, les montants et les éventuels amendements dans le dépôt d’origine.
 - Le module Iran / Middle East est volontairement scénarisé et conservateur. Il ne remplace pas une revue géopolitique professionnelle.
 
 ---
@@ -364,10 +424,9 @@ En complément de l'artifact, chaque création ou mise à jour normale produit u
 
 - Overlays sectoriels.
 - Multi-langue.
-- Exports natifs (Notion, Excel, PowerPoint, PDF).
+- Exports complémentaires vers Notion et PDF.
 - Mode API / SaaS personnel.
 - Évaluation des réponses produites par différents modèles.
-- Agent devil's advocate.
 - Cockpit comparatif (deux clients côte à côte).
 
 ---

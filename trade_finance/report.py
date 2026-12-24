@@ -1,0 +1,501 @@
+"""Render a private V4 assessment as a French, self-contained HTML report."""
+
+from datetime import date
+from decimal import Decimal
+from html import escape
+
+
+_METRICS = {"dso_days": "Clients", "dio_days": "Stocks", "dpo_days": "Fournisseurs", "ccc_days": "Cycle net"}
+_SCENARIOS = {"improvement": "Amélioration", "stress": "Tension", "base": "Référence"}
+_CAPS = {"advance_base": "base finançable", "facility_headroom": "ligne de crédit", "debtor_headroom": "limites par débiteur"}
+_OWNERS = {"Treasury": "Trésorerie", "Compliance": "Conformité", "Legal": "Juridique", "Analyst": "Analyse", "Export": "Export"}
+_CHECKS = {
+    "compliance_hold": "Résoudre les réserves de conformité avant tout échange commercial.",
+    "controls_missing": "Documenter les flux, conditions de financement et contrats.",
+    "unsupported_assumptions": "Justifier l’éligibilité, les montants et le calendrier.",
+    "limited_corroboration": "Obtenir une preuve indépendante et examiner le scénario défavorable.",
+    "flow_unknown": "Identifier les factures, la livraison ou l’obligation sous-jacente.",
+    "overlapping_flow": "Isoler les solutions alternatives sur un même flux et éviter tout cumul.",
+    "funding_overlap": "Recenser les financements et garanties déjà en place.",
+    "contract_missing": "Retrouver le contrat et les avenants applicables.",
+    "manual_instrument": "Faire examiner les conditions propres à cet instrument.",
+    "contract_evidence": "Retrouver la clause applicable et ses avenants dans une source à jour.",
+    "law_and_forum": "Confirmer le droit applicable et la juridiction compétente.",
+    "transfer_review": "Vérifier la cessibilité des créances et les consentements requis.",
+    "priority_review": "Contrôler les notifications, l’opposabilité et le rang des droits.",
+    "dilution_review": "Chiffrer les litiges et compensations et vérifier les recours.",
+    "rules_review": "Vérifier les règles incorporées et leurs exclusions.",
+    "place_unverified": "Confirmer le lieu, le canal et l’heure limite de présentation.",
+    "dates_missing": "Vérifier les dates de présentation et d’expiration.",
+    "expiry_review": "Vérifier l’échéance, les avenants et la date de réception.",
+    "expiry_boundary": "Confirmer les heures d’ouverture à la date limite.",
+    "documents_incomplete": "Rapprocher les pièces requises des documents disponibles.",
+    "discrepancies_open": "Vérifier les écarts documentaires avec la banque.",
+    "demand_review": "Vérifier l’indépendance de la garantie et les conditions d’appel.",
+    "extension_review": "Examiner la prorogation et le préavis de non-renouvellement.",
+    "shipment_terms_missing": "Vérifier les dates d’expédition et le délai de présentation.",
+    "late_shipment": "Examiner le dépassement de la date limite d’expédition.",
+    "presentation_window": "Recalculer le délai entre expédition et présentation.",
+}
+_EXCLUSIONS = {
+    "accounting_standard": "normes comptables", "peer_group": "groupe de comparaison", "basis": "méthode",
+    "scope": "périmètre", "period": "période", "after_cutoff": "publication tardive",
+    "metric_missing": "ratio absent", "target_missing": "ratio cible absent", "proxy_mismatch": "bases de calcul différentes",
+}
+_STATUS = {
+    "not_performed_source_or_tool_unavailable": "Pré-contrôle non réalisé",
+    "manual_review_required": "Examen manuel requis",
+    "requires_compliance_escalation_before_discussion": "Saisir la conformité",
+    "publicly_blocking_or_prohibited_indicator_identified": "Indicateur bloquant",
+    "conditional_jurisdiction": "Vigilance géographique",
+    "conditional_routine": "Contrôles usuels requis",
+    "no_public_red_flag_identified": "Aucune alerte dans les sources examinées",
+}
+_MISSING = "Indisponible"
+_INPUTS = {
+    "eligibility_pct": "part éligible", "advance_pct": "quotité avancée",
+    "annual_rate_pct": "taux annuel", "fee_pct": "commission",
+    "tenor_days": "durée", "day_basis": "base annuelle",
+    "revenue": "chiffre d’affaires", "cost_of_sales": "coût des ventes",
+    "credit_sales": "ventes à crédit", "purchases": "achats", "credit_purchases": "achats à crédit",
+    "trade_receivables_open": "créances à l’ouverture", "trade_receivables_close": "créances à la clôture",
+    "inventory_open": "stocks à l’ouverture", "inventory_close": "stocks à la clôture",
+    "trade_payables_open": "dettes à l’ouverture", "trade_payables_close": "dettes à la clôture",
+    **_CAPS,
+}
+
+
+def _text(value):
+    return escape(str(value)) if value is not None else _MISSING
+
+
+def _date_label(value):
+    return date.fromisoformat(value).strftime("%d/%m/%Y") if value else _MISSING
+
+
+def _number(value, suffix="", signed=False):
+    if value is None:
+        return _MISSING
+    amount = Decimal(str(value))
+    sign = "−" if amount < 0 else "+" if signed and amount else ""
+    whole, _, fraction = format(amount.copy_abs(), ",f").partition(".")
+    whole = whole.replace(",", "\u202f")
+    fraction = fraction.rstrip("0")
+    return sign + whole + ("," + fraction if fraction else "") + (" " + suffix if suffix else "")
+
+
+def _days(value, signed=False):
+    return _number(value, "j", signed)
+
+
+def _list(values):
+    return " · ".join(_text(item) for item in values) or "Aucun"
+
+
+def _table(headers, rows):
+    heading = "".join(f'<th scope="col">{h}</th>' for h in headers)
+    body = ""
+    for first, *cells in rows:
+        content = "".join(f'<td data-label="{h}">{_text(cell)}</td>' for h, cell in zip(headers[1:], cells))
+        body += f'<tr><th scope="row">{_text(first)}</th>{content}</tr>'
+    return f'<table><thead><tr>{heading}</tr></thead><tbody>{body}</tbody></table>'
+
+
+def _warning(item):
+    code, separator, detail = item.partition(": ")
+    label = _METRICS.get(code if code.endswith("_days") else code + "_days")
+    if not separator:
+        detail = code
+    if code == "cash_effect":
+        return "Effet total indisponible pour les variations demandées."
+    if detail.startswith("missing "):
+        names = detail.removeprefix("missing ").split(", ")
+        reason = "Données manquantes — " + ", ".join(_INPUTS.get(k, k) for k in names)
+    elif detail.startswith("zero "):
+        key = detail.removeprefix("zero ")
+        reason = "Dénominateur nul — " + _INPUTS.get(key, key)
+    elif "in place of" in detail:
+        key = detail.removeprefix("proxy using ").split()[0]
+        reason = "Estimation à partir du montant total des achats" if key == "purchases" else "Estimation à partir du chiffre d’affaires"
+    else:
+        reason = {
+            "includes proxy inputs": "Inclut des estimations",
+            "unavailable baseline": "Référence indisponible",
+            "incomplete turnover ratios": "Délais incomplets",
+            "incomplete trade working capital balances": "Soldes incomplets à l’ouverture" if code == "open" else "Soldes incomplets à la clôture",
+        }.get(detail, item)
+    return f"{label} · {reason}" if label else reason
+
+
+def _messages(items):
+    if not items:
+        return ""
+    return '<ul class="alert">' + "".join(f"<li>{_text(_warning(text))}</li>" for text in items) + "</ul>"
+
+
+def _selector(name, label, panels):
+    # The browser only toggles pre-rendered panels. No input becomes script or a selector.
+    options = "".join(f"<option>{_text(title)}</option>" for title, _ in panels)
+    content = "".join(f'<section><h3 class="fallback">{_text(title)}</h3>{body}</section>' for title, body in panels)
+    return f"""<div class="switch" id="{name}">
+      <label hidden>{label}<select>{options}</select></label>
+      <div class="panels" aria-live="polite">{content}</div>
+    </div>"""
+
+
+def _roles(result, money):
+    profiles = result["profiles"]
+    finance, treasury, cfo = (profiles[k] for k in ("finance", "treasurer", "cfo"))
+    analyst, associate, director = (profiles[k] for k in ("analyst", "associate_director", "director"))
+    md, dg, ceo, export = (profiles[k] for k in ("md", "dg", "ceo", "export"))
+    amounts = _list(f"{_SCENARIOS.get(k, k)} {money(v, True)}" for k, v in treasury["cash_by_scenario"].items())
+    origins = _list(f"{key} ({count})" for key, count in analyst["origins"].items())
+    coverage = _list(f"{_METRICS[k]} ({count})" for k, count in associate["coverage"].items())
+    owners = _list(_OWNERS.get(o, o) for o in dg["owners"])
+    panels = [
+        ("Trésorerie", "Comparer les décalages de trésorerie", amounts,
+         "Confronter les encaissements attendus aux échéances de paiement et au stock de sécurité."),
+        ("Spécialiste finance", "Expliquer la variation du besoin en fonds de roulement",
+         f'Ouverture {money(finance["opening"])} · Clôture {money(finance["closing"])} · Variation {money(finance["change"], True)}',
+         "Isoler les effets de périmètre, de change et les reclassements sans effet de trésorerie."),
+        ("Direction financière · CFO", "Vérifier le coût de l’avance hypothétique",
+         f'Brut {money(cfo["gross_advance"])} · Coût {money(cfo["cost"])} · Net {money(cfo["net_proceeds"])}',
+         "Vérifier les limites, le recours et les frais exclus avant de comparer les modes de financement."),
+        ("Analyste trade finance", "Remonter aux pièces justificatives",
+         f'Sources financières — {_list(analyst["source_ids"])}. Origines indépendantes par piste — {origins}.',
+         "Vérifier chaque référence et regrouper les republications avant d’évaluer la pertinence."),
+        ("Associate Director", "Vérifier la comparabilité des entreprises",
+         f'Écart de cycle à la médiane — {_days(associate["cycle_gap_days"], True)}. Échantillons — {coverage}.',
+         "Contrôler les exclusions et les méthodes de calcul avant d’interpréter les écarts."),
+        ("Director", "Affecter les vérifications prioritaires",
+         f'Suspensions — {_list(director["holds"])}. Pré-contrôles incomplets — {_list(director["unresolved_checks"])}.',
+         "Attribuer chaque réserve à un responsable et documenter les pièces manquantes."),
+        ("Managing Director", "Allouer les ressources d’analyse",
+         f'Revue interne — {_list(md["internal_review"])}. Pistes suspendues — {_text(md["held_count"])} sur {_text(md["total_count"])}.',
+         "Réserver les dossiers suspendus au traitement des points bloquants."),
+        ("Direction générale · DG", "Coordonner les équipes",
+         f'Points à traiter — {_text(dg["findings"])}. Équipes concernées — {owners}.',
+         "Fixer une échéance et une preuve de résolution pour chaque point."),
+        ("Présidence · CEO", "Évaluer la résistance de la trésorerie",
+         f'Effet le plus bas calculé — {money(ceo["worst_modelled_cash"], True)}. Scénarios incomplets — {_text(ceo["incomplete_scenarios"])}.',
+         "Comparer le besoin potentiel aux ressources mobilisables et aux risques absents des scénarios."),
+        ("Responsable export", "Contrôler le dossier documentaire",
+         f'Pistes suspendues — {_list(export["holds"])}. Contrôles juridiques et export — {len(export["checks"])}.',
+         "Vérifier parties, clauses, pièces, échéances et lieu de présentation avec les spécialistes."),
+    ]
+    return _selector("roles", "Lecture par métier", [
+        (role, f'<h3>{title}</h3><p>{value}</p><p class="note">{action}</p>') for role, title, value, action in panels
+    ])
+
+
+def _baseline(base, money):
+    metrics = list(_METRICS.items())[:3]
+    longest = max([Decimal(1)] + [Decimal(base[k]) for k, _ in metrics if base[k] is not None])
+    bars = ""
+    for key, title in metrics:
+        value = base[key]
+        track = "<span></span>"
+        if value is not None:
+            width = Decimal(value) * 100 / longest
+            track = f'<div aria-hidden="true"><i style="width:{width:.3f}%"></i></div>'
+        bars += f'<div class="bar"><span>{title}</span>{track}<b>{_days(value)}</b></div>'
+    return f"""<article class="dark">
+      <div class="row">
+        <div><h2>Cycle de trésorerie</h2><strong>{_days(base["ccc_days"])}</strong></div>
+        <div><p>Besoin en fonds de roulement<br>commercial à la clôture</p>
+             <b>{money(base["closing_trade_working_capital"])}</b></div>
+      </div>
+      <div class="chart">{bars}</div>
+      <p class="note">Cycle net = délai client + durée de stockage − délai fournisseur.</p>
+      {_messages(base["proxies"] + base["warnings"])}
+    </article>"""
+
+
+def _operating(rows, money):
+    panels = []
+    for row in rows:
+        cash = row["cash_effect"]
+        down = "down" if cash is not None and Decimal(cash) < 0 else ""
+        cells = ""
+        for driver, label, field in (("dso", "Clients", "receivables"), ("dio", "Stocks", "inventory"),
+                                     ("dpo", "Fournisseurs", "payables")):
+            cells += f"""<div><span>{label}</span><b>{money(row[field + "_cash_effect"], True)}</b>
+              <span>{_days(row[driver + "_change_days"], True)} → {_days(row[driver + "_days"])}</span></div>"""
+        title = _SCENARIOS.get(row["scenario_id"], row["scenario_id"])
+        panels.append((title, f"""<div class="row">
+            <strong class="{down}">{money(cash, True)}</strong>
+            <div><p>Cycle simulé</p><b>{_days(row["ccc_days"])}</b></div>
+          </div><div class="strip">{cells}</div>{_messages(row["warnings"])}"""))
+    if not panels:
+        return "<p>Aucun scénario d’exploitation fourni.</p>"
+    return _selector("scenarios", "Scénario", panels)
+
+
+def _financing(result, money):
+    draw = result["analysis"]["receivables_finance"]
+    if not draw:
+        return "<p>Aucune avance simulée.</p>"
+    terms = result.get("terms") or {}
+    values = [
+        ("Créances éligibles", money(draw["eligible_receivables"])),
+        ("Avance brute", money(draw["gross_advance"])),
+        ("Intérêts", money(draw["interest_cost"])),
+        ("Commission", money(draw["fee_cost"])),
+        ("Coût total", money(draw["total_cost"])),
+        ("Part éligible", _number(terms.get("eligibility_pct"), "%")),
+        ("Quotité avancée", _number(terms.get("advance_pct"), "%")),
+        ("Ligne résiduelle", money(terms.get("facility_headroom"))),
+        ("Plafond débiteurs résiduel", money(terms.get("debtor_headroom"))),
+        ("Taux annuel simple", _number(terms.get("annual_rate_pct"), "%")),
+        ("Commission sur le brut", _number(terms.get("fee_pct"), "%")),
+        ("Durée", _days(terms.get("tenor_days"))),
+        ("Base annuelle", _days(terms.get("day_basis"))),
+    ]
+    caps = _list(_CAPS.get(k, k) for k in draw["binding_constraints"]) if draw["binding_constraints"] else _MISSING
+    cost = ("Montant net inconnu tant que les hypothèses restent incomplètes."
+            if draw["total_cost"] is None else f'Net hypothétique après déduction de {money(draw["total_cost"])} de frais et d’intérêts.')
+    return f"""<strong>{money(draw["net_proceeds"])}</strong>
+      <p>{cost}</p>
+      <p class="note">Limite déterminante — {caps}. Vérifier les factures déjà financées et les recours.</p>
+      <details><summary>Calcul et hypothèses de tirage</summary>
+        {_table(("Paramètre", "Valeur"), values)}</details>{_messages(draw["warnings"])}"""
+
+
+def _benchmark(peer):
+    if not peer:
+        return "<p>Aucun échantillon fourni.</p>"
+    rows, details = [], ""
+    for field, label in _METRICS.items():
+        item = peer["metrics"][field]
+        rows.append((label + (" (estimation)" if item["proxy"] else ""), _days(item["target"]),
+                     _days(item["median"]), _days(item["gap"], True), item["count"]))
+        members = _list(f"{name} {_days(v)}" for name, v in item["peer_values"].items())
+        excluded = _list(f'{r["entity_id"]} ({_EXCLUSIONS.get(r["reason"], r["reason"])})' for r in item["excluded"])
+        details += f"<p><b>{label}</b> — {members}. Exclusions — {excluded}.</p>"
+    return f"""{_table(("Indicateur", "Cible", "Médiane", "Écart", "Pairs"), rows)}
+      <p class="note">Minimum de {_text(peer["minimum_peers"])} pairs par médiane. Un écart n’établit aucun gain réalisable.</p>
+      <details><summary>Entreprises retenues et exclusions</summary>{details}</details>"""
+
+
+def _control_rows(result):
+    status = {"hold": "Suspendue", "human_review": "Revue interne", "monitor": "Surveillance", "drop": "Écartée"}
+    rows = [
+        (r["opportunity_id"], status[r["disposition"]], _STATUS.get(r["compliance_status"], r["compliance_status"]),
+         "Incomplet" if r["missing_check"] else "À confirmer", r["independent_origins"])
+        for r in result["decisions"]
+    ]
+    findings = [
+        (f["opportunity_id"], _OWNERS.get(f["owner"], f["owner"]),
+         "Suspension" if f["severity"] == "hold" else "Revue", _CHECKS.get(f["code"], f["message"]))
+        for f in result["controls"]["findings"]
+    ]
+    content = _table(("Piste", "Décision", "Conformité", "Pré-contrôle", "Origines"), rows) if rows else "<p>Aucune piste.</p>"
+    if findings:
+        content += _table(("Piste", "Responsable", "Priorité", "Point à examiner"), findings)
+    return content
+
+
+_STYLES = """
+:root{--ink:#142f37;--muted:#4c626a;--accent:#016455;--line:#d3e0dc;--tint:#e8f6ef;--rust:#903914}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f2f6f4;color:var(--ink);font:16px/1.45 system-ui,sans-serif;
+     font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wrap{width:min(93%,1170px);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+header .wrap,.row,nav,.brand{display:flex;align-items:center;gap:16px;justify-content:space-between}
+header .wrap{min-height:66px;padding-block:10px}
+.brand{letter-spacing:-.4px;gap:10px;font-size:17px}
+.logo{font-size:21px;padding:2px 9px;border-radius:10px;background:#11383d;color:#8defc9}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.25em}
+nav{font-weight:600;flex-wrap:wrap;font-size:.9rem}
+a:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #2364ba;outline-offset:4px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.24;letter-spacing:-.032em}
+h1{font-size:clamp(2.1rem,4vw,2.9rem);margin:4px 0;letter-spacing:-.055em}
+h2{font-size:1.28rem;margin-bottom:14px}
+h3{font-size:1.08rem}
+p+p,h3+p{margin-top:5px}
+.intro{margin-block:28px 20px;align-items:center;flex-wrap:wrap}
+.tag,label,.kicker{font-weight:700;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+.tag{background:#e2f3e9;border-radius:8px;padding:5px 10px;letter-spacing:.04em;white-space:normal}
+.note,footer,.row p{color:var(--muted);font-size:.9rem}
+.notice{color:#7a360c;background:#fff4e4;border:1px solid #eccda5;border-radius:12px;padding:13px 16px;
+       font-size:.91rem;max-width:25rem}
+.notice b{display:block;font-size:1rem}
+.notice a{color:inherit}
+article,#roles{background:white;border-radius:18px;border:1px solid var(--line);padding:clamp(18px,2.2vw,28px)}
+#roles{display:grid;grid-template-columns:minmax(210px,25%) 1fr;gap:28px;padding-block:19px;align-items:center}
+label{display:grid;gap:6px}
+[hidden]{display:none!important}
+select{background:white;color:var(--ink);border:1px solid #8fa9a3;border-radius:8px;font:600 .95rem system-ui;
+       display:block;cursor:pointer;min-height:43px;padding:7px;max-width:100%;width:100%}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-block:16px}
+.dark{background:#10383d;color:white;border-color:#10383d}
+.dark p,.dark .note{color:#c9dedc}
+strong{display:block;font-size:clamp(2.1rem,4vw,3.1rem);letter-spacing:-.05em;color:var(--accent);line-height:1.12}
+.dark strong{color:white}
+strong.down{color:var(--rust)}
+.row>div+div,.row>strong+div{text-align:right}
+.row b{font-size:1.34rem}
+.chart{display:grid;gap:14px;margin:24px 0}
+.bar{display:grid;grid-template-columns:98px 1fr auto;align-items:center;gap:10px;font-size:.93rem}
+.bar div{background:#34565a;border-radius:6px;height:12px}
+.bar i{display:block;background:#90e3bf;height:100%;border-radius:inherit}
+.bar:nth-child(2) i{background:#a1ceff}
+.bar:nth-child(3) i{background:#ffcb91}
+#scenarios label{grid-template-columns:auto 1fr;align-items:center;gap:18px;margin-bottom:15px}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);background:var(--tint);padding:12px;gap:7px;
+       margin-block:14px;border-radius:12px}
+.strip span,.strip b{display:block}
+.strip span{font-size:.83rem;color:var(--muted)}
+.strip b{font-size:1.08rem;margin-block:3px}
+article>.note,details,article>strong+p{margin-top:12px}
+summary{cursor:pointer;font-weight:650;color:var(--accent);padding:8px 0}
+details p{font-size:.89rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem;text-align:left;table-layout:auto}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+th{font-weight:630}
+th:first-child{padding-left:0}
+thead{color:var(--muted);font-size:.82rem}
+td:last-child{padding-right:0}
+table+table,#sources{margin-top:16px}
+.alert{padding:12px 12px 12px 28px;color:var(--rust);background:#fff4e4;border-radius:8px;font-size:.9rem}
+footer{padding:22px 0 35px}
+html{scroll-padding-top:16px}
+@media(max-width:930px){
+  .cards{grid-template-columns:1fr}
+  .intro{align-items:stretch}
+  .notice{max-width:none;flex:1 1 18rem}
+  header .wrap{flex-wrap:wrap;gap:10px}
+  nav{order:3;width:100%;justify-content:flex-start}
+}
+@media(max-width:660px){
+  #roles{grid-template-columns:1fr;gap:14px}
+  header .wrap{align-items:flex-start;flex-direction:column}
+  nav{font-size:.85rem}
+  .strip{padding:10px}
+  .strip span{font-size:.75rem}
+  .strip b{font-size:.92rem}
+  .row{align-items:start}
+  .row p,.note{font-size:.84rem}
+  .row b{font-size:1rem}
+  .bar{grid-template-columns:85px 1fr auto;font-size:.83rem}
+  .intro{margin-top:20px}
+  thead{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
+  table,tbody,tr,tbody th{display:block}
+  tr{padding:9px 0;border-bottom:1px solid var(--line)}
+  th,td{padding:2px 0;border:0}
+  td{display:grid;grid-template-columns:35% 1fr;gap:8px}
+  td::before{content:attr(data-label);color:var(--muted)}
+}
+@media print{
+  body{background:white;font-size:11pt}
+  .wrap{width:100%}
+  .dark,.dark p,.dark .note,.dark strong{background:white;color:var(--ink)}
+  article,.switch{break-inside:avoid}
+  nav,.notice a{display:none}
+}
+"""
+_SCRIPT = """
+for (const block of document.querySelectorAll('.switch')) {
+  const select = block.querySelector('select');
+  const panels = block.querySelectorAll('.panels > section');
+  const refresh = () => panels.forEach((panel, index) => panel.hidden = index !== select.selectedIndex);
+  refresh();
+  select.addEventListener('change', refresh);
+  block.querySelector('label').hidden = false;
+  block.querySelectorAll('.fallback').forEach(title => title.hidden = true);
+}
+"""
+
+
+def render(result, synthetic=False):
+    """Present a validated V4 result without copying raw input or permitting outreach."""
+    if (result.get("valid") is not True or result.get("external_action_authorized") is not False
+            or result["controls"].get("external_action_authorized") is not False):
+        raise ValueError("expected a validated, internal-only assessment")
+    holds = {r["opportunity_id"] for r in result["decisions"] if r["disposition"] == "hold"}
+    if holds != set(result["controls"]["held_opportunity_ids"]):
+        raise ValueError("reconcile held opportunities before rendering")
+
+    analysis = result["analysis"]
+    base = analysis["baseline"]
+    scale = {"units": "", "thousands": "k", "millions": "M", "billions": "Md"}[base["unit"]]
+    unit = scale + ("€" if base["currency"] == "EUR" else (" " if scale else "") + _text(base["currency"]))
+
+    def money(value, signed=False):
+        return _number(value, unit, signed)
+
+    company = "Ateliers Boréal" if synthetic else _text(base["entity_id"])
+    label = "Démonstration · Données fictives" if synthetic else "Dossier interne"
+    scope = "Groupe consolidé" if base["scope"] == "consolidated" else "Comptes individuels"
+    warning = ("1 piste suspendue" if len(holds) == 1 else f"{len(holds)} pistes suspendues") if holds else "Revue interne requise"
+    sources = [(s["source_id"], s["title"], _date_label(s["publication_date"])) for s in result.get("sources", [])]
+    registers = _table(("Référence", "Publication", "Date"), sources) if sources else ""
+    locked = result["profiles"]["cfo"].get("held_receivables_ids", [])
+    lock_note = f'<p class="alert">Examen interne uniquement. Pistes suspendues — {_list(locked)}.</p>' if locked else ""
+    return f"""<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>{company} · Trade Finance · {label}</title>
+  <style>{_STYLES}</style>
+</head>
+<body>
+  <header><div class="wrap">
+    <div class="brand"><b class="logo" aria-hidden="true">⇄</b><span><b>Trade Finance</b> Cockpit</span></div>
+    <nav aria-label="Accès rapide">
+      <a href="#cash">Trésorerie</a><a href="#draw">Financement</a>
+      <a href="#controls">Contrôles</a><a href="#sources">Sources</a>
+    </nav>
+    <span class="tag">{label}</span>
+  </div></header>
+  <main class="wrap">
+    <div class="intro row">
+      <div><span class="kicker">{scope} · {_date_label(base["period_start"])} – {_date_label(base["period_end"])}</span>
+        <h1>{company}</h1>
+        <p>Analyse au {_date_label(result["as_of_date"])} · Montants en {unit} · Durées en jours</p>
+      </div>
+      <aside class="notice"><b>{warning}</b>Aucune action externe autorisée.
+        <a href="#controls">Voir les contrôles</a></aside>
+    </div>
+    {_roles(result, money)}
+    <div class="cards" id="cash">
+      {_baseline(base, money)}
+      <article>
+        <h2>Effet sur la trésorerie</h2>
+        {_operating(analysis["scenarios"], money)}
+        <p class="note">Variation du délai → durée simulée. Un effet positif libère de la trésorerie, un effet négatif en absorbe.</p>
+      </article>
+      <article id="draw">
+        <h2>Avance sur créances · Simulation</h2>
+        <p class="note">Montant purement théorique, sans offre ni recommandation. Ne jamais l’ajouter à l’effet d’exploitation.</p>
+        {lock_note}{_financing(result, money)}
+      </article>
+      <article>
+        <h2>Entreprises comparables</h2>
+        {_benchmark(result.get("benchmark"))}
+      </article>
+    </div>
+    <article id="controls">
+      <h2>Contrôles avant toute discussion commerciale</h2>
+      <p class="note">La priorité commerciale ne lève aucune suspension. Les dossiers restent soumis aux validations internes.</p>
+      {_control_rows(result)}
+    </article>
+    <article id="sources">
+      <h2>Sources et limites</h2>
+      <p>Références financières — {_list(base["source_ids"])}. Période de {_text(base["period_days"])} jours.</p>
+      {registers}
+      <p class="note">Les scénarios reposent sur des volumes constants. Les effets ponctuels ne constituent ni un bénéfice ni une économie annuelle. Ne pas cumuler les scénarios.</p>
+      <p class="note">Vérifier les pièces d’origine, les termes juridiques et le traitement comptable. Les montants indisponibles restent inconnus.</p>
+    </article>
+  </main>
+  <footer class="wrap">
+    <p>Usage interne · Version {_text(result["version"])} · Aucun accord de crédit ou de conformité.</p>
+    <p lang="en">{_text(result["compliance_disclaimer"])}</p>
+  </footer>
+  <script>{_SCRIPT}</script>
+</body>
+</html>"""

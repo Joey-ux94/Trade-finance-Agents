@@ -8,6 +8,7 @@ from pathlib import Path
 from random import Random
 
 from trade_finance.review import review
+from trade_finance.scenarios import run_scenarios
 from trade_finance.treasury import calculate_working_capital
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples/review.json"
@@ -29,6 +30,39 @@ def expected_balance(data, boundary):
 
 
 class MatrixTests(unittest.TestCase):
+    def test_1000_independent_draw_and_cash_reconciliations(self):
+        record = json.loads(EXAMPLE.read_text(encoding="utf-8"))["working_capital"][0]
+        config = json.loads(EXAMPLE.with_name("scenarios.json").read_text(encoding="utf-8"))
+        changes = config["scenarios"][0]
+        config["scenarios"] = [changes]
+        terms = config["receivables_finance"]
+        rng = Random(541290)
+        with localcontext() as ctx:
+            ctx.prec = 70
+            for index in range(1000):
+                sales, cost, purchases = (rng.randint(100, 500) for _ in range(3))
+                record.update(credit_sales=sales, revenue=sales + 10, cost_of_sales=cost,
+                              credit_purchases=purchases, purchases=purchases + 5)
+                customer, stock, supplier = (rng.randint(-15, 15) for _ in range(3))
+                changes.update(dso_change_days=customer, dio_change_days=stock, dpo_change_days=supplier)
+                terms.update(eligibility_pct=rng.randint(0, 100), advance_pct=rng.randint(0, 100),
+                             facility_headroom=rng.randint(0, 35), debtor_headroom=rng.randint(0, 40),
+                             annual_rate_pct=rng.randint(0, 15), fee_pct=rng.randint(0, 5),
+                             tenor_days=rng.randint(1, 180), day_basis=rng.choice((360, 365)))
+                result = run_scenarios(record, config)
+                case, draw = result["scenarios"][0], result["receivables_finance"]
+                effect = Decimal(supplier * purchases - customer * sales - stock * cost) / 365
+                available = Decimal(52 * terms["eligibility_pct"] * terms["advance_pct"]) / 10_000
+                gross = min(available, Decimal(terms["facility_headroom"]), Decimal(terms["debtor_headroom"]))
+                basis = terms["day_basis"]
+                deduction = gross * (terms["fee_pct"] * basis + terms["annual_rate_pct"] * terms["tenor_days"])
+                cost_total = deduction / (100 * basis)
+                with self.subTest(index=index):
+                    self.assertEqual(case["cash_effect"], f"{effect:.6f}")
+                    self.assertEqual(draw["gross_advance"], f"{gross:.6f}")
+                    self.assertEqual(draw["total_cost"], f"{cost_total:.6f}")
+                    self.assertEqual(draw["net_proceeds"], f"{gross - cost_total:.6f}")
+
     def test_seeded_financial_observations(self):
         data = json.loads(EXAMPLE.read_text(encoding="utf-8"))["working_capital"][0]
         data.update(credit_sales=None, credit_purchases=None)

@@ -6,6 +6,20 @@ Built for senior transaction-banking professionals preparing client meetings, ac
 
 ---
 
+## Run a V4 review
+
+The optional V4 engine produces a French dashboard, editable Excel model, four PowerPoint slides and a JSON assessment from one reviewed observation. Ten role views cover treasury, finance, the CFO, trade finance analysts, Associate Directors, Directors, Managing Directors, general management, the CEO and export operations.
+
+From a checkout with the dependencies below, run the fictitious case in a **new private folder**.
+
+```sh
+python3 -m trade_finance.v4 --demo --output bundle --directory ../cockpit-trial
+```
+
+Open `cockpit.html` in that folder. Switch from Treasury to CFO, then inspect the controls and the peer exclusions. Ten fewer collection days and ten fewer inventory days would release **EUR 16m** at constant volumes. The adverse case absorbs **EUR 15.5m**. The hypothetical advance nets **EUR 23.7m** after costs and remains on hold. Never add the draw to the operating cash effect.
+
+The [integration guide](INTEGRATION.md) covers real inputs, the offline SEC adapter and the isolated script interfaces. The [French guide](DOCUMENTATION.md) explains the business assumptions. For legal or documentary review, supply structured, public terms and involve qualified professionals.
+
 ## Try the skill
 
 Start with the [French interactive demo](examples/demo.html) (download and open locally), the [sample executive brief](examples/brief-fr.md) or the [French walkthrough](DOCUMENTATION.md). They use a fictitious group. Move the collection-days slider to see how payment timing affects liquidity. Notice why the leading financing idea stays on hold.
@@ -18,11 +32,12 @@ Start with the [French interactive demo](examples/demo.html) (download and open 
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m trade_finance < examples/review.json
+.venv/bin/python -m trade_finance.v4 --demo
 .venv/bin/python -m unittest discover -s tests
 .venv/bin/python scripts/build_skill.py
 ```
 
-The optional demo test runs with `python3 scripts/test_demo.py` in a development environment with Playwright and Chromium available. It exercises keyboard navigation and nine viewport widths using a temporary local server.
+Optional browser tests require Playwright and Chromium. Run `python3 scripts/test_demo.py` for the original interactive demo at nine viewport widths and `python3 -m scripts.test_cockpit` for all ten roles, scenarios, holds and evidence navigation at eleven viewport widths. Each test uses a temporary local server.
 
 The example returns a 60-day cash conversion cycle and a provisional priority A on hold. Keep private workspaces outside the repository. No optional comparison or paid service runs in these commands.
 
@@ -92,10 +107,18 @@ prompts/
   12_CLIENT_WORKSPACE_MANAGER_AGENT.md
   13_GEO_ADAPTIVE_SOURCE_ROUTING_AGENT.md
   14_REPOSITORY_MANAGER_AGENT.md
+  15_FINANCIAL_OPPORTUNITY_SIZING.md
+  16_WORKING_CAPITAL_SIMULATOR.md
+  17_PEER_BENCHMARK.md
+  18_LEGAL_CONTRACT_REVIEW.md
+  19_RED_TEAM_REVIEW.md
+  20_EXECUTIVE_EXPORT.md
+  21_FINANCIAL_DATA_CONNECTOR.md
 SKILL.md
-trade_finance/       Offline review and treasury logic
+trade_finance/       Offline reviews, analytics, controls and rendering
+templates/           Native Office templates for the checkout
 schemas/             Input contracts
-scripts/             Packaging
+scripts/             Packaging, demo checks and public replay
 examples/            Synthetic sample, dashboard and brief
 tests/               Automated checks
 INTEGRATION.md

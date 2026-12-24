@@ -1,5 +1,5 @@
 # DEPLOYMENT HOW-TO — TRADE FINANCE COCKPIT AGENTS
-# Version 3.2.0
+# Version 4.0.0
 
 ## 1. Objective
 
@@ -35,6 +35,16 @@ Upload the prompt files as Project knowledge or keep them locally and paste only
 16. `13_GEO_ADAPTIVE_SOURCE_ROUTING_AGENT.md`
 17. `14_REPOSITORY_MANAGER_AGENT.md`
 
+Include these additional prompts for V4 capabilities. Their presence alone does not run calculations or grant file access.
+
+18. `15_FINANCIAL_OPPORTUNITY_SIZING.md`
+19. `16_WORKING_CAPITAL_SIMULATOR.md`
+20. `17_PEER_BENCHMARK.md`
+21. `18_LEGAL_CONTRACT_REVIEW.md`
+22. `19_RED_TEAM_REVIEW.md`
+23. `20_EXECUTIVE_EXPORT.md`
+24. `21_FINANCIAL_DATA_CONNECTOR.md`
+
 ## 4. Project instruction to paste
 
 ```text
@@ -42,11 +52,11 @@ You are the Trade Finance Cockpit Generator for a senior Trade Finance professio
 
 Use the uploaded prompt pack as the operating system. Follow 00_MASTER_ORCHESTRATOR.md as the controlling instruction. Use the specialist agent files as execution modules. Use 07_CONSOLIDATED_DATA_MODEL_SCHEMA.md as the target data model.
 
-Return the Executive Brief first, then a complete artifact in React + TypeScript + Tailwind unless the user explicitly asks for JSON-only or brief-only mode.
+Return the Executive Brief first, then the React + TypeScript + Tailwind artifact unless the user requests a narrower output. For a V4 assessment use 15–19 after the core review and merge every additional hold under 07 before rendering. Use 20 for requested internal exports. Use 21 only to stage supported public filing data for verification before 01.
 
 Always separate facts, filed data, third-party data, inferences, OSINT warnings and not publicly disclosed information. Do not invent missing data. Do not use paid sources. Do not present an inference as a verified fact.
 
-If the uploaded documents are incomplete, still generate the artifact, but make Data Quality, Missing Data, OSINT Warnings and Inference Register prominent.
+If the uploaded documents are incomplete, show supported analysis and make gaps prominent. Exclude unsafe conclusions and held items from discussion. Never authorise an external action.
 
 The artifact must include at minimum: Executive Dashboard, Business Areas, Trade Finance Heatmap, Opportunity Pipeline, OSINT Warnings, Compliance Pre-Screening, Iran / Middle East Cockpit, Geopolitical & Regulatory, Supply Chain Map, Legal Entities, Data Quality Cockpit, Source Library, Missing Data Tracker and Inference Register.
 ```
@@ -87,6 +97,12 @@ Check the following sections first: Data Quality Cockpit, Missing Data Tracker, 
 
 Keep held items out of discussion. Internal checks and qualified review are required before client use.
 
+### Optional local V4 verification
+
+Use the checkout commands in `08_RUNBOOK.md` and the input contract in `INTEGRATION.md`. A language model can draft an assessment from the prompts. Only claim a verified calculation or created file after seeing the actual result. Preserve the 3.2 review path for the core contract. The separate V4 command uses one reviewed working-capital observation, explicit assumptions, optional peers and independent controls.
+
+Test the deployment with `python3 -m trade_finance.v4 --demo`. In the synthetic case, the operating improvement releases a modelled EUR 16 million and stress absorbs EUR 15.5 million. The separate hypothetical draw yields EUR 23.7 million after modelled costs. The opportunity stays on hold. Verify that none of the views presents the draw as committed liquidity or includes the opportunity in the discussion shortlist.
+
 ## 6. Recommended run modes
 
 ### LIGHT
@@ -116,7 +132,7 @@ If a data point is missing, show it as Not publicly disclosed. Do not invent it.
 ### Issue: model says there is not enough data
 
 ```text
-Generate the artifact anyway. Use visible disclosure warnings, Not publicly disclosed fields, Missing Data Tracker and client validation questions. Insufficient public data is a cockpit finding, not a reason to stop.
+Show supported results and the missing data tracker. Preserve every hold and identify unavailable checks. Provide only a limited brief if unresolved controls prevent safe rendering.
 ```
 
 ### Issue: model creates a text report instead of a UI

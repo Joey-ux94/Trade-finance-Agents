@@ -6,11 +6,11 @@ Guide du créateur pour `trade-finance-cockpit`. Seule la section en anglais ci-
 
 **Title**
 
-Trade Finance Cockpit for Annual Report Review
+Trade Finance Cockpit for Working Capital and Risk Review
 
 **Summary**
 
-Turn a public annual report into a sourced treasury brief. Review working capital, challenge trade finance ideas and identify what still needs human review. Outputs are available in English or French.
+Turn a public report into a sourced treasury brief. Compare cash scenarios, estimate a receivables advance after costs and identify what needs legal or financial review. Ask for the brief in English or French.
 
 **Description**
 
@@ -18,23 +18,27 @@ For treasury teams, financial analysts and trade bankers preparing an internal r
 
 **Three capabilities**
 
-1. Trace financial figures to their source and distinguish reported facts, assumptions and missing information.
-2. Assess collection, inventory and payment days, flag proxy inputs and leave unsupported ratios unavailable.
-3. Rank trade finance ideas by evidence and fit, explain why they may fail and hold sensitive cases for internal review.
+1. Trace amounts to filing evidence, distinguish estimates from reported facts and compare payment cycles across eligible peers.
+2. Model faster collections or a liquidity shock. Estimate a separate receivables advance after limits, interest and fees.
+3. Check supplied assignment, documentary credit and guarantee terms. Identify overlapping funding and assign unresolved items to reviewers.
 
 **Example questions**
 
 - Which working capital indicators can we calculate from this report, and which inputs are missing?
-- The group already offers supplier finance. What evidence would support expanding it?
+- What happens to liquidity if customers pay ten days later and suppliers require payment five days earlier?
 - Can you prepare a French brief that separates internal review items from proposed treasury questions?
 
 **Requirements and limits**
 
 Use an agent connected to Agensi and provide public documents it can read. The prompt workflow works without Python. Optional automated checks require a compatible execution environment with Python 3.10+, jsonschema and referencing. An optional, separately billed comparison with standardised US public company statements requires explicit approval. The main review works without it.
 
+The packaged skill includes five stand-alone scripts. You can supply an SEC Company Facts export for supported annual US filings. Dashboard rendering and file exports depend on your host. The local repository's Office templates are outside this listing.
+
 Qualified human review is required. The skill provides research support only. It cannot grant compliance clearance, approve credit, contact clients or provide legal or investment advice.
 
 ## Vérifications du créateur
+
+**Essai commercial proposé.** Utiliser le cas fictif pour montrer en moins de deux minutes l’écart entre 16 M€ de trésorerie libérée et 23,7 M€ de financement théorique suspendu. Tester un prix unique de 9 USD si les conditions de vente et les droits le permettent. À 70 % du prix hors taxes, cela représente 6,30 USD par vente avant remises, remboursements et fiscalité du créateur. Ce calcul ne prédit aucun volume de ventes.
 
 - **Droits.** La version publique sur GitHub reste sous [PolyForm Noncommercial](LICENSE). Avant toute vente, confirmer que le titulaire dispose des droits sur chaque contribution et peut accorder à la plateforme les droits de diffusion nécessaires. L’achat sur Agensi donne un droit d’utilisation personnel et non transférable via l’agent. Ne promettre ni téléchargement ni licence d’entreprise.
 - **Offre.** Tester d’abord l’achat unique dans la catégorie Finance & Accounting. La valeur à démontrer est la possibilité de remonter d’une question de trésorerie à la donnée publiée, puis de voir pourquoi une piste a été écartée. Choisir le prix dans le formulaire. Le créateur reçoit 70 % du prix payé hors taxes après remises. La plateforme conserve 30 %, frais de paiement compris. Les frais des outils reviennent à la plateforme. Un remboursement ou une rétrofacturation peut annuler la part du créateur.

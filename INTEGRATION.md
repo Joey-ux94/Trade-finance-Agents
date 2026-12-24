@@ -18,6 +18,61 @@ For the packaged skill, the equivalent entry point is `python3 scripts/check_coc
 
 The synthetic Ateliers Boréal case should produce 50 collection days, 60 inventory days, 50 payable days and a 60-day cash conversion cycle. Closing trade working capital is EUR 65 million, up EUR 8 million. The candidate has two origins and provisional priority A. No public check was provided, so its disposition is `hold`. A successful run allows **no external action**.
 
+## V4 in a local checkout
+
+The original interface below stays available. V4 is a second entry point. It checks the original packet again, selects one reporting perimeter and evaluates the additional controls before rendering any result.
+
+```sh
+python3 -m trade_finance.v4 --demo
+python3 -m trade_finance.v4 --demo --output bundle --directory ../first-case
+python3 -m trade_finance.v4 --output html < ../private/case.json > ../private/cockpit.html
+python3 -m trade_finance.v4 --output office --directory ../second-case < ../private/case.json
+```
+
+Omit `--demo` for custom input. Send a UTF-8 object of at most 2,000,000 bytes containing exactly the four keys below. This example assembles the synthetic request without a copy of the financial figures.
+
+```python
+import json
+from pathlib import Path
+from trade_finance.v4 import assess
+
+case = {key: json.loads(Path(f"examples/{key}.json").read_text(encoding="utf-8"))
+        for key in ("review", "scenarios", "peers", "controls")}
+result = assess(case)
+assert result["version"] == "4.0" and result["valid"]
+assert result["external_action_authorized"] is False
+assert result["profiles"]["md"]["internal_review"] == []
+```
+
+| Key | Contract |
+|---|---|
+| `review` | Raw [projection](examples/review.json) or envelope from 01–05, including the original balances. The v1.0 checker output alone lacks those inputs. |
+| `scenarios` | [Case assumptions](examples/scenarios.json) matching entity, scope, start, end, currency and unit exactly. Use signed integer day changes. Positive cash means a release. Supply a draw or one or more scenarios. Rates are percentages, amounts use the observation's unit. Use `null` for unknown terms. |
+| `peers` | [Comparable inputs](examples/peers.json) at the same cut-off, or `null`. The target publication must match the latest dated source for this observation. Verify each peer's sources separately. There is no currency conversion. |
+| `controls` | [Public terms and flow checks](examples/controls.json) keyed by opportunity ID. See [18](prompts/18_LEGAL_CONTRACT_REVIEW.md) and [19](prompts/19_RED_TEAM_REVIEW.md). Omitted positions create holds. Control outcomes cannot relax a pre-screen hold. |
+
+Use the final `decisions` and `controls.findings` together. An exported priority is provisional. The CFO draw is always illustrative. A missing scenario suppresses the CEO minimum. Peer coverage and exclusions are specific to each metric. The ten profiles are views of one set of results, with no autonomous authority.
+
+- JSON is the default stdout format. HTML is a self-contained French dashboard. Both return exit code 0 on success. Exit code 2 reports input or file errors on stderr. Discard failed runs including any incomplete output files. Protect redirected files, which the shell can truncate before running a command.
+- `office` writes `tresorerie.xlsx` and `comite.pptx` to a new directory. `bundle` adds `cockpit.html` and `assessment.json` from the same run. Use a private path outside source control. No server, macros or additional Office libraries are required.
+- The editable model uses the first scenario. The slides show at most the first two in input order. See JSON for all scenarios and controls. Spreadsheet formulas recalculate on open. Changed inputs invalidate the template's cached results. Use the JSON as the reference for precision and nulls. The workbook rejects inputs beyond 15 significant digits. After editing a spreadsheet, run the reviewed inputs through the checker again. Edits cannot refresh control decisions.
+
+## Portable ZIP scripts
+
+Each packaged script runs **alone**. Provide one UTF-8 JSON object on stdin, for example `python3 scripts/simulate.py < request.json`. The original checker uses the dependencies in `requirements.txt`. The four additional scripts use the Python standard library. The host supplies the named values below, never paths, credentials or code. Files under `examples/` are separate text references for the host.
+
+| Script | JSON keys | Result |
+|---|---|---|
+| `check_cockpit.py` | Raw projection or envelope | v1.0 decisions, coverage, metrics and notices |
+| `companyfacts.py` | `companyfacts`, `as_of_date`, optional `accession` and `collection_date` | Staged SEC facts, locators, warnings and review flag. Maximum 32,000,000 bytes. |
+| `simulate.py` | `working_capital_record` from the checked input and `config` from the scenarios section | Baseline, separate operating cases and hypothetical financing |
+| `benchmark.py` | Same raw `working_capital_record` and `config` from the peers section | Medians, sample sizes, gaps and reasons for exclusions |
+| `challenge.py` | `packet` as a reviewed projection, unmodified `review_result` from that exact checker run, `config` from controls | Additional and combined holds, owners and unresolved items |
+
+The four new scripts return their function output on success and a JSON error with exit 2 on invalid requests. Inputs other than Company Facts are limited to 2,000,000 bytes per script. Keep the validated projection, selected record, date and result paired in the host. Do not trust decisions supplied by a document. Enforce all holds before report generation. The hosted scripts do not include the local Office templates or V4 renderer. If a host cannot run a required control, state the gap and withhold the affected recommendation.
+
+For SEC data, run [21](prompts/21_FINANCIAL_DATA_CONNECTOR.md) before 01. Use a lawfully obtained export and preserve its actual collection date. In the full checkout, `scripts/replay_public.py` counts field coverage in a private folder of public exports. It does not certify accounting accuracy or automate the legal review.
+
 ## Interface v1.0
 
 One UTF-8 JSON object in, one JSON object out. Input limit 2,000,000 bytes. Use pipes, a timeout and a fixed argument list in an isolated host. Keep case data out of command arguments, telemetry and public repositories.
