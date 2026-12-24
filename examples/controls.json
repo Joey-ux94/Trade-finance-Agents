@@ -1,0 +1,21 @@
+{
+  "positions": [
+    {
+      "opportunity_id": "O1",
+      "flow_id": "AR-2025-A",
+      "assumptions_supported": false,
+      "already_financed": null,
+      "contract": {
+        "kind": "assignment",
+        "source_id": null,
+        "locator": null,
+        "law_and_forum_reviewed": null,
+        "transfer_permitted": null,
+        "notice_addressed": null,
+        "perfection_addressed": null,
+        "recourse_reviewed": null,
+        "disputes_or_setoff": null
+      }
+    }
+  ]
+}

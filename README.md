@@ -1,10 +1,47 @@
 # Trade Finance Cockpit Factory
 
-An open, sector-agnostic prompt framework that turns public corporate documents into a structured, sourced and navigable **Trade Finance intelligence cockpit**, rendered as an interactive React / TypeScript / Tailwind artifact.
+A sector-agnostic agent skill and prompt framework that turns public corporate documents into a structured, sourced and navigable **Trade Finance intelligence cockpit**, rendered as an interactive React / TypeScript / Tailwind artifact.
 
 Built for senior transaction-banking professionals preparing client meetings, account plans, RFPs or sector reviews.
 
 ---
+
+## Run a V4 review
+
+The optional V4 engine produces a French dashboard, editable Excel model, four PowerPoint slides and a JSON assessment from one reviewed observation. Ten role views cover treasury, finance, the CFO, trade finance analysts, Associate Directors, Directors, Managing Directors, general management, the CEO and export operations.
+
+From a checkout with the dependencies below, run the fictitious case in a **new private folder**.
+
+```sh
+python3 -m trade_finance.v4 --demo --output bundle --directory ../cockpit-trial
+```
+
+Open `cockpit.html` in that folder. Switch from Treasury to CFO, then inspect the controls and the peer exclusions. Ten fewer collection days and ten fewer inventory days would release **EUR 16m** at constant volumes. The adverse case absorbs **EUR 15.5m**. The hypothetical advance nets **EUR 23.7m** after costs and remains on hold. Never add the draw to the operating cash effect.
+
+The [integration guide](INTEGRATION.md) covers real inputs, the offline SEC adapter and the isolated script interfaces. The [French guide](DOCUMENTATION.md) explains the business assumptions. For legal or documentary review, supply structured, public terms and involve qualified professionals.
+
+## Try the skill
+
+Start with the [French interactive demo](examples/demo.html) (download and open locally), the [sample executive brief](examples/brief-fr.md) or the [French walkthrough](DOCUMENTATION.md). They use a fictitious group. Move the collection-days slider to see how payment timing affects liquidity. Notice why the leading financing idea stays on hold.
+
+- **Agent users** can load [SKILL.md](SKILL.md) with its supporting files in a compatible host. For a local project, place the extracted skill under `.agents/skills/trade-finance-cockpit/` for Codex or `.claude/skills/trade-finance-cockpit/` for Claude Code. Cursor also supports project skills in `.cursor/skills/`. Follow the host’s permissions and check that it discovers the skill. No provider key is needed for document review.
+- **Developers** can run the optional [offline checks](INTEGRATION.md) with Python 3.10+. The checker validates a defined subset of agent outputs and recomputes treasury indicators. Language model output still needs human review.
+- **Creators** can build one portable ZIP with `python3 scripts/build_skill.py`. See the [Agensi preparation guide](MARKETPLACE.md) for tool permissions, distribution rights and publication steps. This repository grants no commercial distribution permission.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m trade_finance < examples/review.json
+.venv/bin/python -m trade_finance.v4 --demo
+.venv/bin/python -m unittest discover -s tests
+.venv/bin/python scripts/build_skill.py
+```
+
+Optional browser tests require Playwright and Chromium. Run `python3 scripts/test_demo.py` for the original interactive demo at nine viewport widths and `python3 -m scripts.test_cockpit` for all ten roles, scenarios, holds and evidence navigation at eleven viewport widths. Both tests serve only the selected HTML document in an offline browser without starting a web server.
+
+Read [SECURITY.md](SECURITY.md) before connecting an agent. The host enforces isolation, tool permissions and spending approvals. The Python engine performs local checks and cannot grant permission to act. Skill release 4.0.1 preserves the v1.0 input contract and V4.0 result version.
+
+The example returns a 60-day cash conversion cycle and a provisional priority A on hold. Keep private workspaces outside the repository. No optional comparison or paid service runs in these commands.
 
 ## What this is
 
@@ -32,7 +69,7 @@ The framework converts public sources (annual reports, universal registration do
 
 ## What this is NOT
 
-This framework is **methodological scaffolding only**. It is explicitly not:
+This framework supports research and preparation. It is explicitly not:
 
 - a compliance clearance tool
 - a sanctions / KYC / AML / export control screening tool
@@ -41,7 +78,7 @@ This framework is **methodological scaffolding only**. It is explicitly not:
 - an investment advice tool
 - a paid-data / terminal-data substitute
 
-It uses **free public sources only**. Any output must be reviewed by qualified professionals before any commercial, financial, compliance or legal use.
+The core review uses **free public sources only**. On Agensi, a separate comparison against vendor data is optional, requires explicit approval of the quoted cost and never enters the core calculations or scoring. Any output must be reviewed by qualified professionals before any commercial, financial, compliance or legal use.
 
 ---
 
@@ -72,6 +109,22 @@ prompts/
   12_CLIENT_WORKSPACE_MANAGER_AGENT.md
   13_GEO_ADAPTIVE_SOURCE_ROUTING_AGENT.md
   14_REPOSITORY_MANAGER_AGENT.md
+  15_FINANCIAL_OPPORTUNITY_SIZING.md
+  16_WORKING_CAPITAL_SIMULATOR.md
+  17_PEER_BENCHMARK.md
+  18_LEGAL_CONTRACT_REVIEW.md
+  19_RED_TEAM_REVIEW.md
+  20_EXECUTIVE_EXPORT.md
+  21_FINANCIAL_DATA_CONNECTOR.md
+SKILL.md
+trade_finance/       Offline reviews, analytics, controls and rendering
+templates/           Native Office templates for the checkout
+schemas/             Input contracts
+scripts/             Packaging, demo checks and public replay
+examples/            Synthetic sample, dashboard and brief
+tests/               Automated checks
+INTEGRATION.md
+MARKETPLACE.md
 DOCUMENTATION.md
 CONTRIBUTING.md
 LICENSE
@@ -103,7 +156,7 @@ The model orchestrates the agent chain and returns the plain-language Executive 
 
 ## Operating principles
 
-- **Readable first**: every run delivers a plain-language Executive Brief before the artifact — scores always shown with their label (`4/5 — Strong`), figures with unit/currency/year, tables sorted most-important-first, no unexplained abbreviations, and a legend explaining every convention. Raw JSON is never the primary deliverable.
+- **Readable first**: each normal run delivers a plain-language Executive Brief before the artifact — scores always shown with their label (`4/5 — Strong`), figures with unit/currency/year, tables sorted most-important-first, no unexplained abbreviations, and a legend explaining every convention. Explicit brief-only or JSON-only requests return just that deliverable.
 - **Evidence discipline**: every data point is labelled Published, Filed, Third-party, Inference, Proxy, Not publicly disclosed, or Not performed.
 - **No invention**: missing data is flagged, never fabricated.
 - **Anti-overselling**: every opportunity carries evidence basis, limitation, likely client objection, internal bank constraint, and a "safest senior meeting wording".
@@ -117,7 +170,7 @@ The model orchestrates the agent chain and returns the plain-language Executive 
 
 This work is licensed under the **PolyForm Noncommercial License 1.0.0**.
 
-You are free to use, share, modify, and build upon this framework for **any noncommercial purpose** — including personal study, hobby projects, academic research, teaching at non-profit institutions, evaluation by individual professionals, and use by charitable, educational, public-research, or governmental organisations.
+You are free to use, share, modify, and build upon this framework for **any noncommercial purpose** — including personal study, hobby projects, academic research, teaching at non-profit institutions, individual evaluation with no anticipated commercial application, and use by charitable, educational, public-research, or governmental organisations.
 
 You may **not** use this framework for commercial purposes without obtaining a separate commercial licence from Joey-ux94.
 
@@ -140,7 +193,7 @@ This project is shared in the spirit of open methodology. **The single most valu
 
 If you try the framework, please:
 
-1. **Open a GitHub Issue** with the label `feedback`, `feature-request`, `bug` or `question` (templates available in `.github/ISSUE_TEMPLATE/` once you fork or in `CONTRIBUTING.md`).
+1. **Open a GitHub Issue** with the label `feedback`, `feature-request`, `bug` or `question`.
 2. Or fill the structured feedback form in [CONTRIBUTING.md](./CONTRIBUTING.md).
 3. Or share by email / LinkedIn DM if you'd rather stay private.
 
@@ -168,7 +221,7 @@ Non-prioritised list of candidate features. Use GitHub Issues to vote or propose
 - Slack / Teams notification when a quarterly update is ready
 - API mode (cockpit-as-a-service via Anthropic API)
 - Local on-prem deployment guide
-- Evaluation harness (regression tests on a benchmark of public companies)
+- Broader public-company benchmarks for model-generated outputs
 - "Devil's advocate" agent that explicitly tries to break the opportunity pipeline
 - Comparative cockpit (compare two clients side by side for portfolio reviews)
 

@@ -1,0 +1,152 @@
+{
+  "as_of_date": "2026-03-31",
+  "target": {
+    "entity_id": "synthetic-group",
+    "accounting_standard": "IFRS",
+    "peer_group": "equipment-distributors",
+    "basis": "net-trade-fifo",
+    "publication_date": "2026-02-01"
+  },
+  "peers": [
+    {
+      "accounting_standard": "IFRS",
+      "peer_group": "equipment-distributors",
+      "basis": "net-trade-fifo",
+      "publication_date": "2026-02-01",
+      "working_capital": {
+        "entity_id": "peer-1",
+        "scope": "consolidated",
+        "currency": "EUR",
+        "unit": "millions",
+        "period_start": "2025-01-01",
+        "period_end": "2025-12-31",
+        "source_ids": [
+          "P1"
+        ],
+        "revenue": 365,
+        "credit_sales": 365,
+        "cost_of_sales": 219,
+        "purchases": "182.5",
+        "credit_purchases": "182.5",
+        "trade_receivables_open": 34,
+        "trade_receivables_close": 36,
+        "inventory_open": 32,
+        "inventory_close": 34,
+        "trade_payables_open": 19,
+        "trade_payables_close": 21
+      }
+    },
+    {
+      "accounting_standard": "IFRS",
+      "peer_group": "equipment-distributors",
+      "basis": "net-trade-fifo",
+      "publication_date": "2026-02-01",
+      "working_capital": {
+        "entity_id": "peer-2",
+        "scope": "consolidated",
+        "currency": "EUR",
+        "unit": "millions",
+        "period_start": "2025-01-01",
+        "period_end": "2025-12-31",
+        "source_ids": [
+          "P2"
+        ],
+        "revenue": 365,
+        "credit_sales": 365,
+        "cost_of_sales": 219,
+        "purchases": "182.5",
+        "credit_purchases": "182.5",
+        "trade_receivables_open": 44,
+        "trade_receivables_close": 46,
+        "inventory_open": 35,
+        "inventory_close": 37,
+        "trade_payables_open": 24,
+        "trade_payables_close": 26
+      }
+    },
+    {
+      "accounting_standard": "IFRS",
+      "peer_group": "equipment-distributors",
+      "basis": "net-trade-fifo",
+      "publication_date": "2026-02-01",
+      "working_capital": {
+        "entity_id": "peer-3",
+        "scope": "consolidated",
+        "currency": "EUR",
+        "unit": "millions",
+        "period_start": "2025-01-01",
+        "period_end": "2025-12-31",
+        "source_ids": [
+          "P3"
+        ],
+        "revenue": 365,
+        "credit_sales": 365,
+        "cost_of_sales": 219,
+        "purchases": "182.5",
+        "credit_purchases": "182.5",
+        "trade_receivables_open": 54,
+        "trade_receivables_close": 56,
+        "inventory_open": 44,
+        "inventory_close": 46,
+        "trade_payables_open": 20,
+        "trade_payables_close": 22
+      }
+    },
+    {
+      "accounting_standard": "IFRS",
+      "peer_group": "equipment-distributors",
+      "basis": "net-trade-fifo",
+      "publication_date": "2026-02-01",
+      "working_capital": {
+        "entity_id": "peer-4",
+        "scope": "consolidated",
+        "currency": "EUR",
+        "unit": "millions",
+        "period_start": "2025-01-01",
+        "period_end": "2025-12-31",
+        "source_ids": [
+          "P4"
+        ],
+        "revenue": 365,
+        "credit_sales": null,
+        "cost_of_sales": 219,
+        "purchases": "182.5",
+        "credit_purchases": "182.5",
+        "trade_receivables_open": 34,
+        "trade_receivables_close": 36,
+        "inventory_open": 38,
+        "inventory_close": 40,
+        "trade_payables_open": 24,
+        "trade_payables_close": 26
+      }
+    },
+    {
+      "accounting_standard": "US-GAAP",
+      "peer_group": "equipment-distributors",
+      "basis": "net-trade-fifo",
+      "publication_date": "2026-02-01",
+      "working_capital": {
+        "entity_id": "peer-5",
+        "scope": "consolidated",
+        "currency": "EUR",
+        "unit": "millions",
+        "period_start": "2025-01-01",
+        "period_end": "2025-12-31",
+        "source_ids": [
+          "P5"
+        ],
+        "revenue": 365,
+        "credit_sales": 365,
+        "cost_of_sales": 219,
+        "purchases": "182.5",
+        "credit_purchases": "182.5",
+        "trade_receivables_open": 48,
+        "trade_receivables_close": 50,
+        "inventory_open": 32,
+        "inventory_close": 34,
+        "trade_payables_open": 19,
+        "trade_payables_close": 21
+      }
+    }
+  ]
+}

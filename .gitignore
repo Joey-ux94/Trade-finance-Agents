@@ -1,0 +1,16 @@
+# Private case files never belong in the public methodology or skill.
+/clients/
+/private/
+/dist/
+# Default private V4 exports, including runs made inside the checkout.
+assessment.json
+cockpit.html
+tresorerie.xlsx
+comite.pptx
+CIK[0-9]*.json
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/

@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "as_of_date": "2026-03-31",
+  "source_policy": "free_only_strict",
+  "source_registry": [
+    {
+      "source_id": "S1", "origin_id": "filing-25", "evidence_role": "target",
+      "source_type": "Legal filing", "title": "Synthetic consolidated accounts for 2025",
+      "publication_date": "2026-02-01", "collection_date": "2026-03-31",
+      "legal_status_estimate": "Allowed", "freshness": "Current"
+    },
+    {
+      "source_id": "S2", "origin_id": "customer-review", "evidence_role": "target",
+      "source_type": "Corporate", "title": "Synthetic customer concentration disclosure",
+      "publication_date": "2026-03-05", "collection_date": "2026-03-31",
+      "legal_status_estimate": "Allowed", "freshness": "Current"
+    }
+  ],
+  "opportunity_pipeline": [
+    {
+      "opportunity_id": "O1", "trade_finance_product": "Receivables Finance",
+      "client_business_issue": "Receivables increased by EUR 4m in FY2025.",
+      "cash_or_risk_implication": "Delays by two buyers could affect collections.",
+      "rationale": "Two buyers account for 40% of closing receivables.",
+      "score": 4, "confidence_level": "Medium", "is_material": true,
+      "osint_support_only": false,
+      "evidence_basis": [
+        {"source_id": "S1", "locator": "p. 24", "data_point": "Trade receivables increased from EUR 48m to EUR 52m.", "evidence_status": "Filed"},
+        {"source_id": "S2", "locator": "section 2", "data_point": "Two buyers account for 40% of receivables.", "evidence_status": "Published"}
+      ],
+      "limitation": "No ageing or dispute analysis.",
+      "reason_this_may_not_be_bankable": "Assignment may be restricted.",
+      "likely_client_objection": "Existing financing may already cover these invoices.",
+      "internal_bank_constraint": "Debtor limits and compliance review pending.",
+      "data_needed_before_pitching": "Ageing, dilution, assignment terms and existing pledges.",
+      "safest_senior_meeting_wording": "Hold for internal review.",
+      "question_to_validate": "Hold for internal review."
+    }
+  ],
+  "compliance_findings": [],
+  "working_capital": [
+    {
+      "entity_id": "synthetic-group", "scope": "consolidated", "currency": "EUR",
+      "unit": "millions", "period_start": "2025-01-01", "period_end": "2025-12-31",
+      "source_ids": ["S1"], "revenue": 365, "credit_sales": 365,
+      "cost_of_sales": 219, "purchases": "182.5", "credit_purchases": "182.5",
+      "trade_receivables_open": 48, "trade_receivables_close": 52,
+      "inventory_open": 33, "inventory_close": 39,
+      "trade_payables_open": 24, "trade_payables_close": 26
+    }
+  ]
+}

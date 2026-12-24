@@ -1,5 +1,5 @@
 # CONSOLIDATED COCKPIT DATA MODEL SCHEMA
-# Version 3.0.1
+# Version 4.0.0
 
 This schema is the target data model passed to the Artifact UX/UI Builder Agent.
 
@@ -31,11 +31,14 @@ type ComplianceStatus =
 
 type SourceItem = {
   id: string;
+  originId: string;
+  evidenceRole: "target" | "context" | "osint" | "compliance";
+  legalStatusEstimate: "Allowed" | "To be checked" | "Restricted" | "Not assessed";
   title: string;
   year?: string;
   publicationDate?: string;
   collectionDate?: string;
-  url: string;
+  url: string | null;
   publisher?: string;
   sourceType:
     | "Corporate"
@@ -302,9 +305,18 @@ type OpportunityItem = {
   rationale: string;
   plainLanguageSummary: string;
   score: number;
-  priority: "A" | "B" | "C" | "Monitor" | "Drop";
+  priority: "A" | "B" | "C" | "Drop" | "Blocked";
+  isMaterial: boolean;
+  independentOrigins: number;
+  disposition: "human_review" | "monitor" | "drop" | "hold";
+  missingCheck: boolean;
   confidenceLevel: ConfidenceLabel;
-  evidenceBasis: string;
+  evidenceBasis: Array<{
+    sourceId: string;
+    locator: string;
+    dataPoint: string;
+    evidenceStatus: EvidenceStatus;
+  }>;
   limitation: string;
   linkedRisk: string;
   linkedWorkingCapitalIssue: string;
@@ -317,8 +329,8 @@ type OpportunityItem = {
   safestSeniorMeetingWording: string;
   nextBestAction: string;
   questionToValidate: string;
-  complianceStatus?: ComplianceStatus;
-  osintSupportOnly?: boolean;
+  complianceStatus: ComplianceStatus;
+  osintSupportOnly: boolean;
 };
 
 type DataEvidenceItem = {
@@ -402,7 +414,42 @@ type ExecutiveBrief = {
   markdown: string;
 };
 
+type ComplianceFinding = {
+  findingId: string;
+  opportunityId: string | null;
+  checkedOn: string | null;
+  scope: string;
+  complianceStatus: ComplianceStatus;
+  sourceRefs: string[];
+  evidenceBasis: string;
+  limitation: string;
+};
+
+type WorkingCapitalResult = {
+  entityId: string;
+  scope: "consolidated" | "standalone";
+  periodStart: string;
+  periodEnd: string;
+  periodDays: number;
+  currency: string;
+  unit: "units" | "thousands" | "millions" | "billions";
+  sourceIds: string[];
+  dsoDays: string | null;
+  dioDays: string | null;
+  dpoDays: string | null;
+  cccDays: string | null;
+  openingTradeWorkingCapital: string | null;
+  closingTradeWorkingCapital: string | null;
+  changeTradeWorkingCapital: string | null;
+  proxies: string[];
+  warnings: string[];
+};
+
 type CockpitDataModel = {
+  asOfDate: string;
+  complianceFindings: ComplianceFinding[];
+  workingCapital: WorkingCapitalResult[];
+  externalActionAuthorized: false;
   clientProfile: ClientProfile;
   sources: SourceItem[];
   businessAreas: BusinessAreaItem[];
@@ -450,5 +497,29 @@ Additional fields where applicable:
 - Agents 01–05, 13: produce JSON in `snake_case`.
 - This schema (07): uses `camelCase` TypeScript types.
 - The Artifact Builder (06): converts `snake_case` keys to `camelCase` at ingestion. Enum values are preserved exactly.
+
+## 4. Reconciliation before either view
+
+1. Merge permitted source registries by stable `source_id`, checking duplicates for conflicts. Preserve `origin_id` across mirrors. Map `source_registry` to `sources`, `source_id` to `id` on a source, `osint_id` to `id` on an OSINT item and `confidence_label` to `confidence` there. Map `opportunity_pipeline` to `opportunities` and `opportunity_id` to `id` on an opportunity. Preserve references in nested records. Keep absent URLs null. Resolve aliases before converting other keys.
+2. Keep the complete private evidence record. If running the optional checker, use the full agent envelope described in `INTEGRATION.md` or construct the smaller projection specified by `schemas/review.schema.json` and `INTEGRATION.md` from 01, 04 and 05. Exclude preliminary compliance statuses from the opportunity projection. Retain all findings, including hidden review gaps, in the private record. Never claim the checker ran without its result.
+3. Attach each decision by opportunity ID. Without automation apply 05's preliminary priority and 04's strongest-status rule manually. Missing coverage sets `missingCheck`. A blocking indicator sets `Blocked`. Escalation caps A at B. The four hold statuses override all dispositions. Otherwise A/B → `human_review`, C → `monitor`, Drop → `drop`. Replace held wording, draft questions and client actions with internal hold instructions in every view. A rank never overrides a hold. Never expose raw private findings in external content.
+4. Calculate working capital under 01 from original comparable inputs. Preserve warnings, nulls and proxy flags. Apply any requested V4 checks below before freezing one reconciled snapshot for 06B, 06 and 20. Exclude invalid records and show affected gaps. Never use an older favourable decision or a model-supplied override.
+
+## 5. Optional V4 assessment and additional holds
+
+The 3.2 review input retains `schema_version = "1.0"`. Keep the original agent envelope or raw projection, the review result, the display model above and the V4 assessment distinct. Never append V4 fields to the closed projection. Agent 21 can stage public filing inputs upstream of 01 after human verification.
+
+The V4 input is an object with exactly four keys.
+
+| Key | Input |
+|---|---|
+| `review` | Original projection or agent envelope, including the raw 01 observations |
+| `scenarios` | Agent 16 configuration with the six matching perimeter fields and Agent 15 financing terms or null in `receivables_finance` |
+| `peers` | Agent 17 configuration with the same cut-off, or null to skip comparison |
+| `controls` | Agent 19 positions with Agent 18 contract terms. An empty object leaves all opportunities on hold. |
+
+Reconcile the returned `decisions` by `opportunity_id`. Preserve `priority`, `independent_origins`, `compliance_status` and `missing_check` from the core review. Require the same IDs and cut-off. If either review holds an ID or it appears in `controls.held_opportunity_ids`, apply `disposition = "hold"` to that opportunity and remove its meeting language, questions and client actions. Keep `controls.additional_held_opportunity_ids` for explaining changes. A legal hold does not change the public compliance status. Treat inconsistencies or missing results as unresolved and withhold affected outputs.
+
+Retain `analysis`, `benchmark`, `controls.findings` and `profiles` as a separate private assessment. Label assumptions, excluded peers, gaps and simulated amounts in any rendered view. Never count derived values as independent evidence. Preserve `external_action_authorized = false` throughout. A valid result requires human review.
 
 # END OF SCHEMA

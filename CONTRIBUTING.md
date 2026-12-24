@@ -154,3 +154,14 @@ If you are looking for a low-effort high-value contribution:
 - **Suggest a missing artifact section** that would have made a real client meeting easier.
 
 Thank you.
+
+## 7. Check a change locally
+
+Use Python 3.10+ and install the dependencies from `requirements.txt` in a virtual environment. From the repository root run
+
+```sh
+python3 -m unittest discover -s tests
+python3 scripts/build_skill.py
+```
+
+The tests cover financial indicators, missing data, compliance decisions, prompt examples, contract validation and the isolated script inside the ZIP. Keep every regression fixture synthetic. For a dashboard change, run `python3 scripts/test_demo.py` with Playwright and Chromium installed. Exercise the scenarios in [INTEGRATION.md](INTEGRATION.md) on your target agent and distinguish manual observations from automated checks.
