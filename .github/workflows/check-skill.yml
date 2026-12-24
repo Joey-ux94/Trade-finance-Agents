@@ -19,7 +19,11 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -v
-      - run: python scripts/build_skill.py
-      - run: python -m trade_finance < examples/review.json
+      - name: Install verified runtime wheels
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r requirements-ci.lock -r requirements.txt
+          .venv/bin/python -m pip check
+      - run: .venv/bin/python -m unittest discover -s tests -v
+      - run: .venv/bin/python scripts/build_skill.py
+      - run: .venv/bin/python -m trade_finance < examples/review.json
