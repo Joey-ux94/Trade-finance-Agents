@@ -3,8 +3,9 @@
 import json
 import sys
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal, DecimalException
+from itertools import islice
 
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
@@ -36,6 +37,18 @@ def _validator():
 
 
 VALIDATOR = _validator()
+
+
+def _explain(error):
+    """Quote only our contract. Never echo supplied values or unknown keys."""
+    detail = ""
+    if error.validator == "required" and isinstance(error.instance, dict):
+        detail = ", missing " + ", ".join(k for k in error.validator_value if k not in error.instance)
+    elif error.validator == "enum":
+        detail = ", allowed " + " | ".join(map(str, error.validator_value))
+    elif error.validator == "additionalProperties":
+        detail = ", remove fields outside the contract"
+    return f"{error.json_path}: failed {error.validator} check{detail}"
 
 
 def _index(rows, key):
@@ -142,6 +155,12 @@ def _project(packet):
     }
 
 
+def _months(start, end):
+    """Elapsed calendar months. A partial month counts as a whole one."""
+    a, b = date.fromisoformat(start), date.fromisoformat(end)
+    return (b.year - a.year) * 12 + b.month - a.month + (b.day > a.day)
+
+
 def _decision_context(packet):
     """Derive effective dispositions from the checked projection for both entry points."""
     if packet["source_policy"] != "free_only_strict" or packet["schema_version"] != "1.0":
@@ -189,12 +208,17 @@ def review(packet):
         envelope = packet
         packet = _project(envelope)
         metadata = envelope["agent_outputs"]["04"].get("pipeline_metadata", {})
-    error = next(VALIDATOR.iter_errors(packet), None)
-    if error:
-        # Never log free text, unknown keys or the full validation exception.
-        raise ValueError(f"{error.json_path}: failed {error.validator} check")
+    # Never log free text, unknown keys or the full validation exception.
+    problems = list(dict.fromkeys(map(_explain, islice(VALIDATOR.iter_errors(packet), 5))))
+    if problems:
+        raise ValueError("; ".join(problems))
     cutoff = packet["as_of_date"]
     sources, _, findings, decisions = _decision_context(packet)
+    for s in sources.values():
+        # Rules can stay in force for decades. Target evidence cannot stay recent.
+        if (s["evidence_role"] == "target" and s["freshness"] in ("Current", "Recent") and s["publication_date"]
+                and _months(s["publication_date"], cutoff) > 24):
+            raise ValueError("freshness label contradicts a publication date over 24 months before as_of_date")
     if "compliance_screening_status" in metadata:
         statuses = {row["compliance_status"] for row in decisions} | findings[None]
         expected = min(statuses, key=STATUSES.index, default=MISSING)
