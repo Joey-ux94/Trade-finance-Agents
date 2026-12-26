@@ -16,12 +16,12 @@ def check_page(browser, document, width):
     assert page.evaluate(fits)
     role = page.get_by_role("combobox", name="Lecture par métier")
     scenario = page.get_by_role("combobox", name="Scénario")
-    assert role.locator("option").count() == 10
+    assert role.locator("option").count() == 14
     assert "+16 M€" in page.locator("#scenarios").inner_text()
     scenario.press("End")
     assert "−15,5 M€" in page.locator("#scenarios").inner_text()
     assert "80 j" in page.locator("#scenarios").inner_text()
-    for index in range(10):
+    for index in range(14):
         if index:
             role.press("ArrowDown")
         assert page.locator("#roles .panels>section:visible").count() == 1
@@ -29,6 +29,10 @@ def check_page(browser, document, width):
         assert "suspendue" in page.locator(".notice").inner_text()
         assert "suspendues" in page.locator("#draw").inner_text()
         assert page.evaluate(fits)
+    page.locator("#files summary").first.press("Enter")
+    assert "Pièces attendues" in page.locator("#files").inner_text()
+    assert "p. 24" in page.locator("#files").inner_text()
+    assert page.evaluate(fits)
     page.locator("#draw summary").press("Enter")
     assert "0,25 %" in page.locator("#draw").inner_text()
     page.get_by_text("Entreprises retenues et exclusions").press("Enter")

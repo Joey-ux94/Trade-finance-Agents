@@ -5,8 +5,11 @@ import json
 import os
 import sys
 from decimal import Decimal, DecimalException
+from fractions import Fraction
 from pathlib import Path
 
+from .amounts import _format
+from .bridge import decision_bridge
 from .challenge import challenge
 from .peers import benchmark
 from .intake import MAX_BYTES, load_json
@@ -26,7 +29,7 @@ def demo():
     return example
 
 
-def _profiles(analysis, peers, controls, decisions, products):
+def _profiles(analysis, peers, controls, decisions, products, bridge):
     """Expose computed internal decision inputs by role. Never echo meeting scripts."""
     rows = analysis["scenarios"]
     base = analysis["baseline"]
@@ -36,6 +39,17 @@ def _profiles(analysis, peers, controls, decisions, products):
     candidates = [r["opportunity_id"] for r in decisions if r["disposition"] == "human_review"]
     issues = controls["findings"]
     incomplete = sum(s["cash_effect"] is None for s in rows)
+    low = None if incomplete else min(rows, key=lambda row: Decimal(row["cash_effect"]), default=None)
+    adverse = low if low and Decimal(low["cash_effect"]) < 0 else None
+    ocf = bridge["facts"].get("operating_cash_flow", {}).get("value")
+    stress_share = None
+    if adverse and ocf and Decimal(ocf) > 0:
+        stress_share = _format(-100 * Fraction(adverse["cash_effect"]) / Fraction(ocf), 2)
+    groups = {key: [k for k, product in products.items() if product == key] for key in sorted(set(products.values()))}
+    supply = ("SCF", "Inventory Finance", "Receivables Finance", "Guarantees", "Documentary Trade", "Import / Export Finance")
+    owners = {}
+    for issue in issues:
+        owners.setdefault(issue["owner"], set()).add(issue["opportunity_id"])
     return {
         "finance": dict(opening=base["opening_trade_working_capital"], closing=base["closing_trade_working_capital"],
                         change=base["change_trade_working_capital"], proxies=base["proxies"]),
@@ -46,20 +60,31 @@ def _profiles(analysis, peers, controls, decisions, products):
                     net_proceeds=finance.get("net_proceeds"), binding=finance.get("binding_constraints", [])),
         "analyst": dict(source_ids=base["source_ids"],
                         origins={r["opportunity_id"]: r["independent_origins"] for r in decisions}),
+        "associate": dict(implied_cash=bridge["implied_trade_cash_effect"],
+                          difference=bridge["unreconciled_difference"]),
+        "vp": dict(products=groups, overlap_ids=sorted({f["opportunity_id"] for f in issues
+                                                       if f["code"] in ("overlapping_flow", "funding_overlap")})),
+        "coverage": dict(resources={k: f["value"] for k, f in bridge["facts"].items()
+                                    if k in ("cash_equivalents", "committed_undrawn", "debt_due_one_year")}),
+        "supply_chain": dict(inventory_change=bridge["balances_change"]["inventory"],
+                             products={k: ids for k, ids in groups.items() if k in supply}),
         "associate_director": dict(cycle_gap_days=metrics.get("ccc_days", {}).get("gap"),
                                    coverage={key: row["count"] for key, row in metrics.items()}),
-        "director": dict(holds=holds, unresolved_checks=[r["opportunity_id"] for r in decisions if r["missing_check"]]),
+        "director": dict(holds=holds, owner_queue={k: sorted(ids) for k, ids in owners.items()},
+                         unresolved_checks=[r["opportunity_id"] for r in decisions if r["missing_check"]]),
         "md": dict(internal_review=candidates, held_count=len(holds), total_count=len(decisions)),
         "dg": dict(owners=sorted({f["owner"] for f in issues}), findings=len(issues)),
-        "ceo": dict(worst_modelled_cash=None if incomplete else min(
-            (s["cash_effect"] for s in rows), key=Decimal, default=None), incomplete_scenarios=incomplete),
+        "ceo": dict(worst_modelled_cash=low["cash_effect"] if low else None, incomplete_scenarios=incomplete,
+                    adverse_scenario=adverse["scenario_id"] if adverse else None,
+                    adverse_share_of_operating_cash_pct=stress_share,
+                    cycle_available=bridge["cycle_available"], proxies=base["proxies"]),
         "export": dict(holds=holds, checks=[f["code"] for f in issues if f["owner"] in ("Legal", "Export")]),
     }
 
 
 def _assess(data):
     """Check all records before producing any outputs. Select one perimeter explicitly."""
-    if not isinstance(data, dict) or set(data) != {"review", "scenarios", "peers", "controls"}:
+    if not isinstance(data, dict) or set(data) - {"decision_inputs"} != {"review", "scenarios", "peers", "controls"}:
         raise ValueError("expected review, scenarios, peers and controls")
     raw = data["review"]
     checked = review(raw)
@@ -73,6 +98,7 @@ def _assess(data):
         raise ValueError("select exactly one reviewed working capital record")
     record = matches[0]
     analysis = run_scenarios(record, config)
+    bridge = decision_bridge(record, data.get("decision_inputs"))
     peers = None
     if data["peers"] is not None:
         if not isinstance(data["peers"], dict) or data["peers"].get("as_of_date") != checked["as_of_date"]:
@@ -90,6 +116,17 @@ def _assess(data):
         hold = row["opportunity_id"] in held or row["disposition"] == "hold"
         decisions.append({**row, "disposition": "hold" if hold else row["disposition"]})
     products = {r["opportunity_id"]: r["trade_finance_product"] for r in packet["opportunity_pipeline"]}
+    # Keep factual excerpts and critical review fields separate from decisions.
+    # Never export meeting scripts, instructions, internal notes or raw contracts.
+    direct = {s["source_id"] for s in packet["source_registry"] if s["evidence_role"] == "target"
+              and s["source_type"] != "Inference"}
+    files = [{
+        "opportunity_id": item["opportunity_id"], "product": item["trade_finance_product"],
+        "evidence": [dict(f) for f in item["evidence_basis"] if f["source_id"] in direct
+                     and f["evidence_status"] in ("Published", "Filed", "Third-party")],
+        "objection": item["likely_client_objection"], "constraint": item["reason_this_may_not_be_bankable"],
+        "required_evidence": item["data_needed_before_pitching"],
+    } for item in packet["opportunity_pipeline"]]
     return {
         "version": "4.0", "valid": True, "as_of_date": checked["as_of_date"],
         "external_action_authorized": False, "compliance_disclaimer": checked["compliance_disclaimer"],
@@ -99,7 +136,8 @@ def _assess(data):
                    for key, value in config["receivables_finance"].items()}
                   if config["receivables_finance"] else None),
         "decisions": decisions, "analysis": analysis, "benchmark": peers, "controls": controls,
-        "profiles": _profiles(analysis, peers, controls, decisions, products),
+        "decision_bridge": bridge, "workfiles": files,
+        "profiles": _profiles(analysis, peers, controls, decisions, products, bridge),
     }, record
 
 

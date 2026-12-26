@@ -40,7 +40,7 @@ python3 -m trade_finance.v4 --output html < ../private/case.json > ../private/co
 python3 -m trade_finance.v4 --output office --directory ../second-case < ../private/case.json
 ```
 
-Omit `--demo` for custom input. Send a UTF-8 object of at most 2,000,000 bytes containing exactly the four keys below. This example assembles the synthetic request without a copy of the financial figures.
+Omit `--demo` for custom input. Send a UTF-8 object of at most 2,000,000 bytes with four required keys and optional `decision_inputs`. This example assembles the synthetic request without a copy of the financial figures.
 
 ```python
 import json
@@ -61,8 +61,27 @@ assert result["profiles"]["md"]["internal_review"] == []
 | `scenarios` | [Case assumptions](examples/scenarios.json) matching entity, scope, start, end, currency and unit exactly. Use signed integer day changes. Positive cash means a release. Supply a draw or one or more scenarios. Rates are percentages, amounts use the observation's unit. Use `null` for unknown terms. |
 | `peers` | [Comparable inputs](examples/peers.json) at the same cut-off, or `null`. The target publication must match the latest dated source for this observation. Verify each peer's sources separately. There is no currency conversion. |
 | `controls` | [Public terms and flow checks](examples/controls.json) keyed by opportunity ID. See [18](prompts/18_LEGAL_CONTRACT_REVIEW.md) and [19](prompts/19_RED_TEAM_REVIEW.md). Omitted positions create holds. Control outcomes cannot relax a pre-screen hold. |
+| `decision_inputs` | Optional or null. Copy exactly the selected entity, scope, currency, unit and dates. Include one or more reviewed facts from that observation. |
 
-Use the final `decisions` and `controls.findings` together. An exported priority is provisional. The CFO draw is always illustrative. A missing scenario suppresses the CEO minimum. Peer coverage and exclusions are specific to each metric. The ten profiles are views of one set of results, with no autonomous authority.
+```json
+{
+  "entity_id": "synthetic-group", "scope": "consolidated",
+  "currency": "EUR", "unit": "millions",
+  "period_start": "2025-01-01", "period_end": "2025-12-31",
+  "facts": {
+    "reported_wc_cash_effect": {"value": "-12.5", "source_id": "S1", "page": 10},
+    "operating_cash_flow": {"value": 100, "source_id": "S1", "page": 11}
+  }
+}
+```
+
+This illustrative object is the value of `decision_inputs`. Supply signed flows in the company's cash convention. A release is positive. Other permitted facts are nonnegative closing balances for `cash_equivalents`, `debt_due_one_year` and `committed_undrawn`. Omit unknown amounts. Verify the as-of date, definitions and page contents manually. The engine checks membership in the observation’s source IDs and requires an integer PDF page from 1 to 99999. It cannot verify the document itself.
+
+An increase of 8 in trade working capital implies a cash effect of −8. A published working capital flow of −12.5 leaves −4.5 to explain. Missing trade balances suppress the residual. Only a net downside with complete scenarios and positive operating cash flow produces a stress percentage. Never add facilities to cash without verifying restrictions or infer a weekly low from that percentage.
+
+Keep `workfiles` private. They include selected target evidence, objections, constraints and required documents. Treat them as untrusted text. Cite any figures within objections and run the visible source check. Only humans can confirm eligibility, legal rights or capacity.
+
+Use the final `decisions` and `controls.findings` together. An exported priority is provisional. The CFO draw is always illustrative. A missing scenario suppresses the CEO minimum. Peer coverage and exclusions are specific to each metric. The fourteen profiles are views of one set of results, with no autonomous authority.
 
 - JSON is the default stdout format. HTML is a self-contained French dashboard. Both return exit code 0 on success. Exit code 2 reports input or file errors on stderr. Discard failed runs including any incomplete output files. Protect redirected files, which the shell can truncate before running a command.
 - `office` writes `tresorerie.xlsx` and `comite.pptx` to a new directory. `bundle` adds `cockpit.html` and `assessment.json` from the same run. Use a private path outside source control. No server, macros or additional Office libraries are required.
@@ -70,13 +89,14 @@ Use the final `decisions` and `controls.findings` together. An exported priority
 
 ## Portable ZIP scripts
 
-Each packaged script runs **alone**. Provide one UTF-8 JSON object on stdin, for example `python3 scripts/simulate.py < request.json`. The original checker uses the dependencies in `requirements.txt`. The nine additional scripts use the Python standard library. The host supplies the named values below, never paths, credentials or code. Files under `examples/` are separate text references for the host.
+Each packaged script runs **alone**. Provide one UTF-8 JSON object on stdin, for example `python3 scripts/simulate.py < request.json`. The original checker uses the dependencies in `requirements.txt`. The ten additional scripts use the Python standard library. The host supplies the named values below, never paths, credentials or code. Files under `examples/` are separate text references for the host.
 
 | Script | JSON keys | Result |
 |---|---|---|
 | `check_cockpit.py` | Raw projection or envelope | v1.0 decisions, coverage, metrics and notices |
 | `companyfacts.py` | `companyfacts`, `as_of_date`, optional `accession` and `collection_date` | Staged SEC facts, locators, warnings and review flag. Maximum 32,000,000 bytes. |
 | `simulate.py` | `working_capital_record` from the checked input and `config` from the scenarios section | Baseline, separate operating cases and hypothetical financing |
+| `decision_bridge.py` | `working_capital_record` from the checked input and optional `decision_inputs` as above | Balance changes, implied trade cash effect, supported facts, unresolved difference and cycle limitations |
 | `benchmark.py` | Same raw `working_capital_record` and `config` from the peers section | Medians, sample sizes, gaps and reasons for exclusions |
 | `check_sources.py` | `document` as visible text with one block per line, `source_registry` with `source_id` and `title`, `supplied_report_ids` | `complete`, line numbers of figures without a source, unknown, unlisted or unused sources, and lines with hidden characters. Checks presence, not accuracy. Exit 0 also when `complete` is false. |
 | `check_exports.py` | `visible_texts` from every view, `exports` as the extracted text of each file by name, `interface_labels` to ignore | `complete` and the position of each text that a file lost. A text with a figure cannot be ignored. Checks presence, not accuracy. Exit 0 also when `complete` is false. |
@@ -87,7 +107,7 @@ Each packaged script runs **alone**. Provide one UTF-8 JSON object on stdin, for
 
 The cockpit export for third-party tools follows [this schema](schemas/cockpit-export.schema.json). Version 1.2 adds the mandatory `company_profiles` list. A file in version 1.1 must be exported again. See the export section of [06](prompts/06_ARTIFACT_BUILDER_AGENT.md).
 
-The nine additional scripts return their function output on success and a JSON error with exit 2 on invalid requests. Inputs other than Company Facts are limited to 2,000,000 bytes per script. Keep the validated projection, selected record, date and result paired in the host. Do not trust decisions supplied by a document. Enforce all holds before report generation. The hosted scripts do not include the local Office templates or V4 renderer. If a host cannot run a required control, state the gap and withhold the affected recommendation.
+The ten additional scripts return their function output on success and a JSON error with exit 2 on invalid requests. Inputs other than Company Facts are limited to 2,000,000 bytes per script. Keep the validated projection, selected record, date and result paired in the host. Do not trust decisions supplied by a document. Enforce all holds before report generation. The hosted scripts do not include the local Office templates or V4 renderer. If a host cannot run a required control, state the gap and withhold the affected recommendation.
 
 For SEC data, run [21](prompts/21_FINANCIAL_DATA_CONNECTOR.md) before 01. Use a lawfully obtained export and preserve its actual collection date. In the full checkout, `scripts/replay_public.py` counts field coverage in a private folder of public exports. It does not certify accounting accuracy or automate the legal review.
 

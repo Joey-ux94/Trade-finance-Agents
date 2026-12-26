@@ -166,7 +166,83 @@ def _fill_sheet(xml, values):
     return ET.tostring(sheet, encoding="utf-8", xml_declaration=True)
 
 
-def _bind(filename, labels, inputs=None):
+def _decision_slides(result, labels):
+    """Keep the approved slide geometry. Replace only the text runs of empty panels."""
+    slides = {}
+    bridge = result["decision_bridge"]
+    facts = bridge["facts"]
+    ceo = result["profiles"]["ceo"]
+
+    def slide(number, title, subtitle, rows, action, note):
+        cells = [cell for row in rows for cell in row]
+        slides[f"ppt/slides/slide{number}.xml"] = (
+            labels["context"], f"0{number} / 04", title, subtitle, *cells,
+            action, note, labels["hold"], labels["sources"])
+
+    def fact(key, missing):
+        row = facts.get(key)
+        if not row:
+            return "À obtenir", missing
+        sources = result["analysis"]["baseline"]["source_ids"]
+        # The narrow reference column fits a page or an ordinal in the source list.
+        prefix = "" if len(sources) == 1 else f"#{sources.index(row['source_id']) + 1} "
+        return _show(row["value"]), f"{prefix}p. {row['page']}"
+
+    if result["analysis"]["receivables_finance"] is None:
+        changes = bridge["balances_change"]
+        implied = _show(bridge["implied_trade_cash_effect"])
+        if "reported_wc_cash_effect" in facts:
+            cash, ref = fact("reported_wc_cash_effect", "Tableau des flux")
+            operating, page = fact("operating_cash_flow", "Tableau des flux")
+            rows = [
+                ("Effet théorique", "Variation du BFR commercial, signe inversé", implied),
+                ("Flux de BFR publié", ref, cash),
+                ("Écart à expliquer", "Flux publié moins effet théorique", _show(bridge["unreconciled_difference"])),
+                ("Flux d’exploitation", page, operating),
+            ]
+            note = "L’écart peut inclure des différences de périmètre, de change ou de classement. Le BFR entre déjà dans le flux d’exploitation."
+        else:
+            rows = [
+                ("Créances clients", "Une hausse mobilise des fonds", _show(changes["trade_receivables"])),
+                ("Stocks", "Une hausse mobilise des fonds", _show(changes["inventory"])),
+                ("Dettes fournisseurs", "Une hausse dégage des fonds", _show(changes["trade_payables"])),
+                ("Effet théorique", "Variation du BFR, signe inversé", implied),
+            ]
+            note = "Les trois premières lignes montrent les variations de soldes. Le flux de BFR publié reste à documenter."
+        slide(3, "BFR et trésorerie", "Aucune avance simulée. Les variations du bilan donnent un effet indicatif.",
+              [("Poste", "Méthode ou source", "Montant"), *rows],
+              "La direction financière doit rapprocher ces soldes du tableau des flux avant de fixer un objectif de trésorerie.",
+              note)
+
+    metrics = (result["benchmark"] or {}).get("metrics", {})
+    if not any(m["median"] is not None for m in metrics.values()):
+        low = ceo["worst_modelled_cash"]
+        stress = ("Effet simulé le plus bas", _show(low), "Simulation", "Hypothèses", "Direction")
+        if not result["analysis"]["scenarios"]:
+            stress = ("Flux d’exploitation", *fact("operating_cash_flow", "Comptes"), "Périmètre", "Finance")
+        cycle = "Cycle calculable" if bridge["cycle_available"] else "Cycle incomplet"
+        basis = "avec approximation" if bridge["proxies"] else "sans approximation identifiée"
+        slide(4, "Contrôles de liquidité", f"{cycle}, {basis}. Aucune médiane comparable.",
+              [("Poste", "Montant", "Référence", "À vérifier", "Responsable"),
+               ("Trésorerie et équivalents", *fact("cash_equivalents", "Relevés"), "Restrictions", "Trésorerie"),
+               ("Dette à moins d’un an", *fact("debt_due_one_year", "Emprunts"), "Échéances", "Trésorerie"),
+               ("Lignes non tirées", *fact("committed_undrawn", "Contrats"), "Conditions", "Juridique"),
+               stress],
+              "La trésorerie doit vérifier les fonds mobilisables à chaque échéance avant de conclure à un besoin de financement.",
+              "Les lignes confirmées ne sont pas des liquidités en caisse. Les simulations mesurent un décalage ponctuel.")
+    return slides
+
+
+def _replace_runs(xml, texts):
+    # One substitution pass, so a value can never become another template token.
+    pattern = rb"<a:t>[^<]*</a:t>"
+    if len(re.findall(pattern, xml)) != len(texts):
+        raise ValueError("unexpected slide template")
+    values = iter(texts)
+    return re.sub(pattern, lambda _: b"<a:t>" + escape(next(values)).encode() + b"</a:t>", xml)
+
+
+def _bind(filename, labels, inputs=None, slides=None):
     if filename not in _APPROVED:
         raise ValueError("unknown Office template")
     template = _TEMPLATES / filename
@@ -184,7 +260,9 @@ def _bind(filename, labels, inputs=None):
                 data = _fill_sheet(data, inputs)
             if name == "xl/workbook.xml":
                 data = data.replace(b"</x:workbook>", b'<x:calcPr calcMode="auto" fullCalcOnLoad="1"/></x:workbook>')
-            if name.endswith(".xml") and b"{{" in data:
+            if slides and name in slides:
+                data = _replace_runs(data, slides[name])
+            elif name.endswith(".xml") and b"{{" in data:
                 data = re.sub(rb"\{\{([a-z0-9_]+)\}\}", lambda m: escape(labels[m[1].decode()]).encode(), data)
             dst.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
     return out.getvalue()
@@ -194,4 +272,4 @@ def documents(result, record, *, synthetic=False):
     """Bind the matching inputs selected by v4.export."""
     labels = _labels(result, record, synthetic)
     return {"tresorerie.xlsx": _bind("treasury.xlsx", labels, _inputs(result, record)),
-            "comite.pptx": _bind("brief.pptx", labels)}
+            "comite.pptx": _bind("brief.pptx", labels, slides=_decision_slides(result, labels))}

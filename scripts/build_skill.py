@@ -136,6 +136,7 @@ def build(output):
     files = {path: read(path) for path in FILES}
     files["scripts/check_cockpit.py"] = standalone()
     files["scripts/simulate.py"] = tool("scenarios", "run_scenarios")
+    files["scripts/decision_bridge.py"] = tool("bridge", "decision_bridge")
     files["scripts/benchmark.py"] = tool("peers", "benchmark")
     files["scripts/challenge.py"] = tool("challenge", "challenge")
     files["scripts/companyfacts.py"] = tool("connector", "from_companyfacts")

@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from scripts.build_skill import build
+from trade_finance.bridge import decision_bridge
 from trade_finance.challenge import challenge
 from trade_finance.connector import from_companyfacts
 from trade_finance.peers import benchmark
@@ -17,7 +18,7 @@ from trade_finance.scenarios import run_scenarios
 
 
 TOOLS = {
-    "simulate": run_scenarios, "benchmark": benchmark, "challenge": challenge,
+    "decision_bridge": decision_bridge, "simulate": run_scenarios, "benchmark": benchmark, "challenge": challenge,
     "companyfacts": from_companyfacts,
 }
 
@@ -64,6 +65,7 @@ class PortableTests(unittest.TestCase):
         packet = self.fixtures["review"]
         record = packet["working_capital"][0]
         requests = {
+            "decision_bridge": {"working_capital_record": record},
             "benchmark": {"working_capital_record": record, "config": self.fixtures["peers"]},
             "simulate": {"working_capital_record": record, "config": self.fixtures["scenarios"]},
             "challenge": {"packet": packet, "review_result": review(packet), "config": self.fixtures["controls"]},

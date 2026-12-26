@@ -40,7 +40,7 @@ class ReportTests(unittest.TestCase):
         page = render(assess(demo()), synthetic=True)
         tags = ReportTags(page)
         self.assertEqual(tags.tags.count("select"), 2)
-        self.assertEqual(tags.tags.count("option"), 12)
+        self.assertEqual(tags.tags.count("option"), 16)
         self.assertTrue(all(target.startswith("#") for target in tags.links))
         for fragment in (
             "Démonstration · Données fictives", "Ateliers Boréal", "1 piste suspendue", "Pré-contrôle non réalisé",
@@ -84,7 +84,7 @@ class ReportTests(unittest.TestCase):
         data["scenarios"]["receivables_finance"]["fee_pct"] = None
         page = render(assess(data))
         self.assertIn("Aucun scénario d’exploitation fourni", page)
-        self.assertEqual(ReportTags(page).tags.count("option"), 10)
+        self.assertEqual(ReportTags(page).tags.count("option"), 14)
         self.assertIn("Indisponible", page)
         self.assertNotIn("23,7 M€", page)
 
