@@ -91,6 +91,12 @@ The nine additional scripts return their function output on success and a JSON e
 
 For SEC data, run [21](prompts/21_FINANCIAL_DATA_CONNECTOR.md) before 01. Use a lawfully obtained export and preserve its actual collection date. In the full checkout, `scripts/replay_public.py` counts field coverage in a private folder of public exports. It does not certify accounting accuracy or automate the legal review.
 
+## Local exposure view
+
+Run `python3 -m trade_finance.exposure_view examples/exposure.json examples/exposure-impact.json examples/exposure-profiles.json > map.html` with three regular JSON files. The renderer checks source and entity references against the map, never fetches a URL and suppresses input details on failure. Check the exit code before using the output.
+
+For a provisional assessment limited to supplied investor filings, set `document_only: true` in the exposure configuration. The renderer disables all outbound links. Each gap must then have `searched: ["investor_filing"]` and a different next step. Omitting the flag or setting it to false retains the two-place rule. The flag never grants permission to contact a company or clear an existing hold. A profile still needs a supported role or a documented gap.
+
 ## Interface v1.0
 
 One UTF-8 JSON object in, one JSON object out. Input limit 2,000,000 bytes. Use pipes, a timeout and a fixed argument list in an isolated host. Keep case data out of command arguments, telemetry and public repositories.

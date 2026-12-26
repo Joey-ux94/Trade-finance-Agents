@@ -6,6 +6,12 @@ Pour démarrer, consulter le [guide utilisateur](prompts/00_USER_ENTRYPOINT.md),
 
 ---
 
+## Revue sur pièces uniquement
+
+Quand le mandat se limite aux rapports fournis, activer `document_only` dans le fichier de la carte. Pour chaque lacune, inscrire uniquement `investor_filing` dans la liste des recherches effectuées, puis une autre étape à mener, une question et un responsable. La carte porte la mention provisoire et désactive les liens externes. Le mode normal exige toujours deux recherches distinctes. Les suspensions restent en vigueur.
+
+Les délais reposent sur la durée réelle du semestre ou de l’exercice. Sans achats comparables, laisser le délai fournisseur et le cycle complet indisponibles. Distinguer une variation de bilan d’un flux encaissé. Les sensibilités du tableau de bord sont affichées au millième de l’unité choisie, avec davantage de décimales pour les très faibles montants. Conserver le JSON pour les calculs.
+
 ## 1. Objectif du framework
 
 À partir de documents publics, préparer un entretien de financement du commerce international. La synthèse Markdown et le cockpit interactif React / TypeScript / Tailwind exploitent les mêmes données contrôlées. Sur demande, la V4 permet aussi de simuler les besoins de trésorerie, d’examiner les conditions juridiques et documentaires ou de produire des supports de décision internes.

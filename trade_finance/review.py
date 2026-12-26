@@ -176,6 +176,10 @@ def _decision_context(packet):
             raise ValueError("unapproved source")
         if collected > today or (published or collected) > cutoff or (published and published > collected):
             raise ValueError("invalid source chronology")
+        # Rules can stay in force for decades. Target evidence cannot stay recent.
+        if (s["evidence_role"] == "target" and s["freshness"] in ("Current", "Recent") and published
+                and _months(published, cutoff) > 24):
+            raise ValueError("freshness label contradicts a publication date over 24 months before as_of_date")
     opportunities = _index(packet["opportunity_pipeline"], "opportunity_id")
     findings = _findings(packet["compliance_findings"], opportunities, sources, cutoff)
     decisions = []
@@ -214,11 +218,6 @@ def review(packet):
         raise ValueError("; ".join(problems))
     cutoff = packet["as_of_date"]
     sources, _, findings, decisions = _decision_context(packet)
-    for s in sources.values():
-        # Rules can stay in force for decades. Target evidence cannot stay recent.
-        if (s["evidence_role"] == "target" and s["freshness"] in ("Current", "Recent") and s["publication_date"]
-                and _months(s["publication_date"], cutoff) > 24):
-            raise ValueError("freshness label contradicts a publication date over 24 months before as_of_date")
     if "compliance_screening_status" in metadata:
         statuses = {row["compliance_status"] for row in decisions} | findings[None]
         expected = min(statuses, key=STATUSES.index, default=MISSING)

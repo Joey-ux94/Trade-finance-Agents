@@ -20,6 +20,22 @@ class ReportTags(HTMLParser):
 
 
 class ReportTests(unittest.TestCase):
+    def test_baseline_and_scenarios_reference_the_registered_source(self):
+        result = assess(demo())
+        key = result["analysis"]["baseline"]["source_ids"][0]
+        self.assertGreaterEqual(render(result).count(f"[{key}]"), 6)
+        result["sources"] = []
+        with self.assertRaisesRegex(ValueError, "unlisted"):
+            render(result)
+
+    def test_missing_purchases_never_appear_as_an_estimated_input(self):
+        from trade_finance.office import _labels
+        data = demo()
+        data["peers"] = None
+        record = data["review"]["working_capital"][0]
+        record.update(purchases=None, credit_purchases=None)
+        self.assertIn("achats indisponibles", _labels(assess(data), record, False)["flows"])
+
     def test_internal_dashboard_has_role_and_scenario_controls(self):
         page = render(assess(demo()), synthetic=True)
         tags = ReportTags(page)

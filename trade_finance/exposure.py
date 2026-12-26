@@ -117,7 +117,7 @@ def _stake(raw, registry, cutoff):
     return out, warnings
 
 
-def _gaps(rows, missing):
+def _gaps(rows, missing, provisional):
     out, seen = [], set()
     for raw in _rows(rows, "gaps", 40):
         _object(raw, {"field", "searched", "next_step", "owner", "question"}, "gap")
@@ -126,7 +126,10 @@ def _gaps(rows, missing):
             raise ValueError("gap recorded twice or for a known fact")
         seen.add(field)
         places = [_choice(p, _SEARCH, "search place") for p in _rows(raw["searched"], "search places", 20)]
-        if len(set(places)) < 2:
+        if provisional:
+            if places != ["investor_filing"] or raw["next_step"] == "investor_filing":
+                raise ValueError("document-only gap requires the filing and a separate next step")
+        elif len(set(places)) < 2:
             raise ValueError("a gap needs at least two different places searched")
         out.append({"field": field, "searched": list(dict.fromkeys(places)),
                     "next_step": _choice(raw["next_step"], (*_SEARCH, "ask_company"), "next step"),
@@ -136,7 +139,7 @@ def _gaps(rows, missing):
     return out
 
 
-def _entity(raw, registry, cutoff, known):
+def _entity(raw, registry, cutoff, known, provisional):
     _object(raw, {"entity_id", "name", "named", "role", "stake", "stake_value", "value_source_ids", "commitments", "gaps"},
             "entity")
     if type(raw["named"]) is not bool:
@@ -177,7 +180,7 @@ def _entity(raw, registry, cutoff, known):
     return {"entity_id": raw["entity_id"], "name": _text(raw["name"], "name", 120), "named": raw["named"],
             "role": raw["role"],
             "stake": stake, "stake_value": value, "value_source_ids": raw["value_source_ids"],
-            "commitments": commitments, "gaps": _gaps(raw["gaps"], missing), "warnings": warnings}
+            "commitments": commitments, "gaps": _gaps(raw["gaps"], missing, provisional), "warnings": warnings}
 
 
 def _scenario(raw, entities, links, liquidity):
@@ -232,6 +235,12 @@ def _groups(entities, owners, links, liquidity):
 
 def map_exposures(config):
     """Return labels, coverage, gaps and extreme cases from reviewed facts."""
+    provisional = False
+    if isinstance(config, dict) and "document_only" in config:
+        config = config.copy()
+        provisional = config.pop("document_only")
+        if type(provisional) is not bool:
+            raise ValueError("invalid document_only")
     _object(config, {"schema_version", "as_of_date", "currency", "unit", "source_registry", "investor",
                      "entities", "links", "scenarios"}, "exposure map")
     if config["schema_version"] != "1.0":
@@ -253,7 +262,7 @@ def map_exposures(config):
     for raw in _rows(config["entities"], "entities", 60, 1):
         if not isinstance(raw, dict) or _key(raw.get("entity_id"), "entity_id") in {*entities, "investor"}:
             raise ValueError("invalid or duplicate entity")
-        entities[raw["entity_id"]] = _entity(raw, registry, cutoff, known)
+        entities[raw["entity_id"]] = _entity(raw, registry, cutoff, known, provisional)
     for item in known.values():
         other = item["may_overlap_with"]
         # One direction only, otherwise two entries could hide each other.
@@ -285,6 +294,8 @@ def map_exposures(config):
                       "source_ids": _sources(raw["source_ids"], registry, "link")})
     groups = _groups(entities, owners, pairs, liquidity)
     scenarios = [_scenario(raw, entities, pairs, liquidity) for raw in _rows(config["scenarios"], "scenarios", 20)]
+    if len({s["scenario_id"] for s in scenarios}) != len(scenarios):
+        raise ValueError("duplicate scenario_id")
     mapped = sum((e["stake_value"] for e in entities.values() if e["named"] and e["stake_value"]), Fraction(0))
     reason = "declared_total_unknown" if not declared else "mapped_exceeds_declared" if mapped > declared else None
     for entity in entities.values():
@@ -302,5 +313,6 @@ def map_exposures(config):
         "coverage": {"mapped": _format(mapped, 6), "declared": None if declared is None else _format(declared, 6),
                      "percent": None if reason else _format(mapped / declared * 100, 2), "reason": reason},
         "gap_count": sum(len(e["gaps"]) for e in entities.values()),
+        "document_only": provisional, "external_action_authorized": False,
         "requires_review": True, "notice": NOTICE,
     }

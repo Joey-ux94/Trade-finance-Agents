@@ -4,6 +4,8 @@
 
 La version 4.0.1 renforce le traitement de données publiques, les scripts autonomes et les exports locaux. Elle conserve les versions des contrats JSON. Les tests portent sur le code et sur des scénarios simulés. Ils ne constituent ni un pentest d’infrastructure ni une certification de l’hôte, de la place de marché ou du modèle de langage.
 
+La carte locale contrôle les références entre fichiers et refuse les entrées absentes, non régulières ou liées symboliquement en dernier composant. Elle limite les styles à la feuille intégrée et supprime les liens sortants en mode documentaire. La forme d’une adresse ne garantit ni l’identité du site ni sa destination après redirection. Les contrôles de présence détectent certaines substitutions explicites d’unités. Une revue comptable reste nécessaire, notamment pour les données numériques sans unité. Traiter les PDF comme des pièces non fiables et vérifier les outils de lecture séparément.
+
 ## Contrôles et risques résiduels
 
 | Domaine | Protection livrée | Responsabilité restante |

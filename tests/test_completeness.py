@@ -40,6 +40,13 @@ class Completeness(unittest.TestCase):
     def test_a_number_alone_does_not_cover_a_sentence(self):
         self.assertIn(("json", 0), missing(screen=["Le stock couvre 64 jours chez un seul fournisseur"], json='{"a":64}'))
 
+    def test_explicit_units_cannot_be_exchanged_in_short_texts(self):
+        for before, after in (("5 M€", "5 M$"), ("5 %", "5 jours"), ("5 jours", "5 mois"),
+                              ("5,25 Md€", "5.250 M€"), ("5 EUR", "5 USD")):
+            with self.subTest(before=before):
+                self.assertEqual(missing(screen=[before], pdf=after), {("pdf", 0)})
+        self.assertEqual(missing(screen=["5 %"], json='{"share":5}'), set())
+
     def test_neighbouring_values_do_not_merge(self):
         self.assertEqual(missing(screen=["+310 %"], json="2026-10-25\n310\npercent"), set())
         self.assertEqual(missing(screen=["Données de fin 2023."], pdf="Données de fin 2023. [S1, p. 54] 7,4 %"), set())

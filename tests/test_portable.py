@@ -75,6 +75,12 @@ class PortableTests(unittest.TestCase):
                 self.assertLess(len(self.runners[name]), 20_000)
                 self.assertEqual(self.invoke(name, json.dumps(args).encode()), function(**args))
 
+    def test_challenge_rechecks_source_date_in_isolation(self):
+        packet = json.loads(json.dumps(self.fixtures["review"]))
+        args = {"packet": packet, "review_result": review(packet), "config": self.fixtures["controls"]}
+        packet["source_registry"][0]["publication_date"] = "2020-02-01"
+        self.invoke("challenge", json.dumps(args).encode(), invalid=True)
+
     def test_stale_hold_cannot_be_removed_by_changing_review_result(self):
         packet = self.fixtures["review"]
         result = review(packet)
