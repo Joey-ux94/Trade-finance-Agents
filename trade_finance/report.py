@@ -224,6 +224,106 @@ def _files(result):
       {''.join(cards)}</article>"""
 
 
+_USES = {"capital_expenditure": "Investissements", "dividends": "Dividendes", "share_buybacks": "Rachats d’actions",
+         "acquisitions": "Acquisitions"}
+_LEVERS = {"dso": ("Un jour gagné chez les clients", "Direction commerciale et finance"),
+           "dio": ("Un jour de stock en moins", "Opérations"),
+           "dpo": ("Un jour de plus chez les fournisseurs", "Achats, dans la limite des délais légaux")}
+_TRADE_OFFS = {
+    "uses_above_cash_flow": ("Les emplois dépassent-ils le flux d’exploitation ?", "Ralentir un emploi, ou accepter de puiser dans la trésorerie."),
+    "short_debt_above_cash": ("La dette à moins d’un an dépasse-t-elle la trésorerie ?", "Préparer le refinancement avant l’échéance."),
+    "modelled_stress": ("Que coûte la tension simulée ?", "Fixer un minimum de trésorerie et le responsable de l’alerte."),
+    "hypothetical_draw": ("Avance bancaire ou encaissement plus rapide ?", "Comparer son coût à l’effort commercial. L’avance se rembourse."),
+}
+
+
+def _verdicts(result, money):
+    """One sentence per senior reader. A missing fact is named, never replaced by a favourable reading."""
+    md, ceo = result["direction"]["managing_director"], result["direction"]["chief_executive"]
+    lead = _text(md["lead_opportunity_id"])
+    team = {"open_internal_review": f"Ouvrir la revue interne de {lead}.",
+            "clear_reservations_first": f"Lever d’abord les réserves de {lead}. Aucune équipe commerciale avant.",
+            "commit_no_team": "N’engager aucune équipe sur ce dossier."}[md["decision"]]
+    split = ceo["allocation"]
+    if split["missing"]:
+        names = {"operating_cash_flow": "Flux d’exploitation", **_USES}
+        cash = "Allocation impossible à juger. À obtenir · " + ", ".join(names[k].lower() for k in split["missing"]) + "."
+    elif Decimal(split["left_after_uses"]) < 0:
+        cash = f'Les emplois dépassent le flux d’exploitation de {money(split["left_after_uses"].lstrip("-"))}.'
+    else:
+        cash = f'Il reste {money(split["left_after_uses"])} après investissements, actionnaires et acquisitions.'
+    return team, cash
+
+
+def _direction(result, money, refs):
+    """Two decision boards. The banker's board is never a client document."""
+    view = result["direction"]
+    if view.get("external_action_authorized") is not False:
+        raise ValueError("invalid scope for the decision boards")
+    if {r["opportunity_id"]: r["disposition"] for r in view["managing_director"]["rows"]} != {
+            r["opportunity_id"]: r["disposition"] for r in result["decisions"]}:
+        raise ValueError("reconcile the decision board with the held opportunities")
+    team, cash = _verdicts(result, money)
+    rows, assumed = view["managing_director"]["rows"], False
+    ids = " ".join(f"[{key}]" for key in view["source_ids"])
+
+    def figure(value, signed=False):
+        return _MISSING if value is None else f"{money(value, signed)} {ids}"
+
+    board = []
+    for row in rows:
+        assumed |= row["assumed_annual_income"] is not None
+        owner = _OWNERS.get(row["first_owner"], "À désigner")
+        count = row["blocking_reservations"]
+        board.append((
+            f'{row["opportunity_id"]} · {_PRODUCTS[row["product"]][0]}', _DISPOSITION[row["disposition"]],
+            figure(row["closing_balance"]) if row["flow"] else "Aucun solde publié",
+            figure(row["annual_income_per_10bp"]) if row["flow"] else "Non calculable",
+            f"{count} à lever, d’abord {owner}" if count else "Aucune bloquante",
+            money(row["assumed_annual_income"])))
+    heads = ("Piste", "Décision", "Solde concerné", "Revenu annuel pour 0,10 % de marge", "Réserves", "Hypothèse de la banque")
+    if not assumed:
+        heads, board = heads[:-1], [r[:-1] for r in board]
+    facts, ceo = view["facts"], view["chief_executive"]
+    split = ceo["allocation"]
+
+    def cited(key):
+        row = facts.get(key)
+        return ("Non documenté", "À obtenir") if not row else (money(row["value"]), f'[{row["source_id"]}, p. {row["page"]}]')
+
+    uses = [("Flux d’exploitation", *cited("operating_cash_flow")), *((label, *cited(key)) for key, label in _USES.items()),
+            ("Reste après emplois", money(split["left_after_uses"], True), "Calculé " + ids)]
+    share = split["returns_share_of_free_cash_flow_pct"]
+    payout = (f'<p>Les actionnaires reçoivent {_number(share, "%")} du flux restant après investissements.{refs}</p>'
+              if share is not None else "")
+    levers = [(_LEVERS[r["driver"]][0], figure(r["cash_per_day"]) + (" (estimation)" if r["proxy"] else ""),
+               _LEVERS[r["driver"]][1]) for r in ceo["levers"]]
+    choices = []
+    for r in ceo["trade_offs"]:
+        question, action = _TRADE_OFFS[r["code"]]
+        if r["amount"] is None:
+            choices.append((question, _MISSING, _MISSING, "Obtenir les montants manquants."))
+        elif Decimal(r["amount"]) == 0:
+            choices.append((question, "Aucun écart", "Sans objet", "Rien à décider sur ce point."))
+        else:
+            choices.append((question, figure(r["amount"]), _days(r["collection_days"]), action))
+    after = (f' Après la tension simulée, la trésorerie serait de {money(ceo["cash_after_stress"])}.{refs}'
+             if ceo["cash_after_stress"] is not None else "")
+    return f"""<article class="board" id="direction"><h2>Décisions de direction</h2>
+      <section><h3>Managing Director · Où engager l’équipe ?</h3><strong>{team}</strong>
+      {_table(heads, board) if board else "<p>Aucune piste dans ce dossier.</p>"}
+      <p class="note">Le solde concerné est le total publié à la clôture, pas un volume gagné. Le revenu applique 0,10 % à l’encours moyen,
+      avant risque, capital et coûts.{refs} Vue réservée à la banque, à ne jamais remettre au client.</p>
+      <p class="stop"><b>Arrêter si</b> la conformité maintient la suspension, si le client a déjà financé ces flux,
+      ou si le revenu ne paie pas le temps d’analyse.</p></section>
+      <section><h3>CEO et DG · Où mettre la trésorerie ?</h3><strong>{cash}</strong>{payout}
+      {_table(("Emploi du flux", "Montant", "Référence"), uses)}
+      {_table(("Arbitrage", "Montant", "En jours d’encaissement", "Décision à prendre"), choices)}
+      {_table(("Levier interne", "Effet unique", "Qui agit"), levers)}
+      <p class="note">Un jour d’encaissement sert d’unité de mesure, pas d’objectif.{after} Vérifier les fonds bloqués avant de décider.</p></section>
+    </article>"""
+
+
 def _roles(result, money, refs):
     profiles = result["profiles"]
     bridge = result["decision_bridge"]
@@ -254,6 +354,15 @@ def _roles(result, money, refs):
         limits.append("Délais fournisseurs inchangés par hypothèse.")
     limits.extend(_text(_warning(s)) + "." for s in base["proxies"] if not s.startswith("ccc_days"))
     scope = " ".join(limits) or "Comparer les dates et les périmètres avant toute extrapolation."
+    team, allocation = _verdicts(result, money)
+    top = next(iter(result["direction"]["managing_director"]["rows"]), None)
+    size = ""
+    if top and top["flow"]:
+        size = (f' Première piste · {_text(top["opportunity_id"])}, solde concerné {money(top["closing_balance"])}{refs}, '
+                f'soit {money(top["annual_income_per_10bp"])} par an pour 0,10 % de marge{refs}.')
+    lever = [r for r in result["direction"]["chief_executive"]["levers"] if r["cash_per_day"] is not None]
+    gains = " · ".join(f'{_LEVERS[r["driver"]][0]} {money(r["cash_per_day"])}' for r in lever)
+    gains = f" {gains}{refs}." if gains else " Leviers internes non calculables."
     amounts = " · ".join(f'{_text(_SCENARIOS.get(k, k))} {money(v, True)}' for k,v in treasury["cash_by_scenario"].items())
     cash = _fact(bridge, "cash_equivalents", money)
     debt = _fact(bridge, "debt_due_one_year", money)
@@ -284,7 +393,7 @@ def _roles(result, money, refs):
         rank = {key: index for index, key in enumerate(preferred)}
         available = (r for r in result["workfiles"] if r["evidence"]
                      and (not rank or r["product"] in rank)
-                     and (not candidates or r["opportunity_id"] in candidates))
+                     and (candidates is None or r["opportunity_id"] in candidates))
         file = min(available, key=lambda r: rank.get(r["product"], 0), default=None)
         if not file:
             return ""
@@ -321,10 +430,9 @@ def _roles(result, money, refs):
          "Exiger au moins trois pairs admissibles par ratio et une base de calcul comparable.", "cash"),
         ("Director", "À qui confier la levée de chaque réserve ?", queue or "Aucune réserve remontée. Examen humain requis.",
          f'Pré-contrôles incomplets · {_list(director["unresolved_checks"])}. Désigner un responsable par pièce et fixer une date de revue.', "controls"),
-        ("Managing Director", "Faut-il mobiliser une équipe commerciale ?",
-         (f'Revue interne possible · {_list(md["internal_review"])}.' if md["internal_review"] else "Aucune piste admissible à la sélection interne.") +
-         f' Suspensions · {md["held_count"]} sur {md["total_count"]}.' + md_sample,
-         "Réserver les ressources aux vérifications tant que la piste est suspendue. Ne déduire aucun revenu bancaire des gains de BFR.", target),
+        ("Managing Director", "Où engager l’équipe, et pour quel enjeu ?",
+         f'<b>{team}</b>' + size + f' Suspensions · {md["held_count"]} sur {md["total_count"]}.' + md_sample,
+         "Ne déduire aucun revenu bancaire des gains de BFR. Arrêter si le revenu possible ne paie pas le temps d’analyse.", "direction"),
         ("Banquier d’affaires", "Faut-il refinancer ou sécuriser un flux ?",
          f"Trésorerie et équivalents · {cash}. Dette à moins d’un an · {debt}. Lignes confirmées non tirées · {lines}.",
          "Comparer l’échéancier aux ressources mobilisables, aux sûretés et au coût complet. Tester d’abord le maintien des financements actuels.", target),
@@ -332,16 +440,16 @@ def _roles(result, money, refs):
          f'Variation des stocks · {stock}{refs}. ' + (products(supply["products"]) or "Aucun instrument de chaîne d’approvisionnement identifié.") + operations,
          "Rapprocher commande, réception, facture approuvée et acompte résiduel. Retirer les lots gagés et les créances déjà cédées.", target),
         ("Direction générale · DG", "Quels arbitrages traiter en comité ?",
-         f'Points à traiter · {dg["findings"]}. Équipes concernées · {owners}.',
-         "Exiger pour chaque réserve un responsable, une échéance et un justificatif de clôture.", "controls"),
-        ("Présidence · CEO", "La trésorerie résisterait-elle à un retard ?", downside + sample,
-         ceo_limit + " Le flux d’exploitation sert de repère historique, sans garantie de liquidité disponible.", "cash"),
+         f'<b>{allocation}</b>{gains} Points à traiter · {dg["findings"]}. Équipes concernées · {owners}.',
+         "Nommer un responsable et une date par levier et par réserve. Un gain de délai ne se produit qu’une fois.", "direction"),
+        ("Présidence · CEO", "Le flux finance-t-il les investissements et les actionnaires ?", f"<b>{allocation}</b> " + downside + sample,
+         ceo_limit + " Le flux d’exploitation sert de repère historique, sans garantie de liquidité disponible.", "direction"),
         ("Responsable export", "Le dossier permet-il de lancer l’expédition ?",
          f'Pistes suspendues · {_list(export["holds"])}. Contrôles juridiques et export · {len(export["checks"])}.',
          "Vérifier les contreparties, la destination, l’utilisateur final, les licences et les dates de présentation avant tout engagement.", "controls"),
     ]
     links = {"controls": "Voir les réserves", "files": "Examiner les dossiers", "cash": "Vérifier les calculs",
-             "scenarios": "Comparer les scénarios", "draw": "Vérifier le tirage"}
+             "scenarios": "Comparer les scénarios", "draw": "Vérifier le tirage", "direction": "Voir le tableau de décision"}
     return _selector("roles", "Lecture par métier", [
         (role, f'<h3>{title}</h3><p>{value}</p><p class="note">{action}</p><p class="scope">{scope}</p>'
                f'<a href="#{dest}">{links[dest]} →</a>') for role, title, value, action, dest in panels
@@ -489,6 +597,11 @@ article,#roles{background:white;border-radius:18px;border:1px solid var(--line);
 #roles .scope{background:var(--tint);font-size:.87rem;padding:8px 10px;border-radius:8px;margin:10px 0}
 #roles a{font-size:.9rem;font-weight:650}
 #files{margin-bottom:16px}
+.board{margin-top:16px}
+.board>section+section{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+.board strong{font-size:clamp(1.25rem,2.2vw,1.6rem);letter-spacing:-.03em;margin:4px 0 12px}
+.board td{overflow-wrap:break-word}
+.board .stop{color:var(--rust);font-size:.92rem;margin-top:8px}
 .file{border-top:1px solid var(--line);padding-top:6px}
 .filebody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px;padding:12px 0}
 .filebody section{background:#f4f8f7;padding:15px;border-radius:10px}
@@ -637,7 +750,7 @@ def render(result, synthetic=False):
   <header><div class="wrap">
     <div class="brand"><b class="logo" aria-hidden="true">⇄</b><span><b>Trade Finance</b> Cockpit</span></div>
     <nav aria-label="Accès rapide">
-      <a href="#cash">Trésorerie</a><a href="#draw">Financement</a>
+      <a href="#direction">Direction</a><a href="#cash">Trésorerie</a><a href="#draw">Financement</a>
       <a href="#controls">Contrôles</a><a href="#sources">Sources</a>
     </nav>
     <span class="tag">{label}</span>
@@ -652,6 +765,7 @@ def render(result, synthetic=False):
         <a href="#controls">Voir les contrôles</a></aside>
     </div>
     {_roles(result, money, refs)}
+    {_direction(result, money, refs)}
     <div class="cards" id="cash">
       {_baseline(base, money, refs)}
       <article>

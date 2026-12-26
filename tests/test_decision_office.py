@@ -55,6 +55,7 @@ class DecisionOfficeTests(unittest.TestCase):
 
     def test_missing_cash_and_incomplete_stress_are_not_zero(self):
         self.data["peers"] = self.data["scenarios"]["receivables_finance"] = None
+        self.data["decision_inputs"] = None
         self.record.update(credit_sales=None, trade_payables_open=None, credit_purchases=None, purchases=None)
         cash, checks, _ = self.render()
         self.assertIn("Créances clients", cash)

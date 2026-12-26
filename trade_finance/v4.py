@@ -11,6 +11,7 @@ from pathlib import Path
 from .amounts import _format
 from .bridge import decision_bridge
 from .challenge import challenge
+from .direction import direction_view
 from .peers import benchmark
 from .intake import MAX_BYTES, load_json
 from .review import _project, review
@@ -20,12 +21,12 @@ from .scenarios import run_scenarios
 def demo():
     directory = Path(__file__).resolve().parents[1] / "examples"
     example = {}
-    for key in ("review", "scenarios", "peers", "controls"):
+    for key in ("review", "scenarios", "peers", "controls", "decision-inputs"):
         path = directory / f"{key}.json"
         if path.resolve() != path or not path.is_file():
             raise ValueError("expected a bundled demonstration file")
         with path.open("rb") as source:
-            example[key] = load_json(source.read(MAX_BYTES + 1))
+            example[key.replace("-", "_")] = load_json(source.read(MAX_BYTES + 1))
     return example
 
 
@@ -84,7 +85,7 @@ def _profiles(analysis, peers, controls, decisions, products, bridge):
 
 def _assess(data):
     """Check all records before producing any outputs. Select one perimeter explicitly."""
-    if not isinstance(data, dict) or set(data) - {"decision_inputs"} != {"review", "scenarios", "peers", "controls"}:
+    if not isinstance(data, dict) or set(data) - {"decision_inputs", "bank_terms"} != {"review", "scenarios", "peers", "controls"}:
         raise ValueError("expected review, scenarios, peers and controls")
     raw = data["review"]
     checked = review(raw)
@@ -127,6 +128,16 @@ def _assess(data):
         "objection": item["likely_client_objection"], "constraint": item["reason_this_may_not_be_bankable"],
         "required_evidence": item["data_needed_before_pitching"],
     } for item in packet["opportunity_pipeline"]]
+    notes = {key: [{"owner": f["owner"], "severity": f["severity"]} for f in controls["findings"]
+                   if f["opportunity_id"] == key] for key in products}
+    profiles = _profiles(analysis, peers, controls, decisions, products, bridge)
+    direction = direction_view(
+        record, data.get("decision_inputs"),
+        [{"opportunity_id": r["opportunity_id"], "product": products[r["opportunity_id"]], "priority": r["priority"],
+          "disposition": r["disposition"], "reservations": notes[r["opportunity_id"]]} for r in decisions],
+        data.get("bank_terms"),
+        profiles["ceo"]["worst_modelled_cash"] if profiles["ceo"]["adverse_scenario"] else None,
+        (analysis["receivables_finance"] or {}).get("net_proceeds"))
     return {
         "version": "4.0", "valid": True, "as_of_date": checked["as_of_date"],
         "external_action_authorized": False, "compliance_disclaimer": checked["compliance_disclaimer"],
@@ -137,7 +148,7 @@ def _assess(data):
                   if config["receivables_finance"] else None),
         "decisions": decisions, "analysis": analysis, "benchmark": peers, "controls": controls,
         "decision_bridge": bridge, "workfiles": files,
-        "profiles": _profiles(analysis, peers, controls, decisions, products, bridge),
+        "profiles": profiles, "direction": direction,
     }, record
 
 

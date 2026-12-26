@@ -1,0 +1,19 @@
+{
+  "entity_id": "synthetic-group",
+  "scope": "consolidated",
+  "currency": "EUR",
+  "unit": "millions",
+  "period_start": "2025-01-01",
+  "period_end": "2025-12-31",
+  "facts": {
+    "operating_cash_flow": {"value": 30, "source_id": "S1", "page": 41},
+    "reported_wc_cash_effect": {"value": "-9.5", "source_id": "S1", "page": 41},
+    "capital_expenditure": {"value": 12, "source_id": "S1", "page": 42},
+    "dividends": {"value": 9, "source_id": "S1", "page": 42},
+    "share_buybacks": {"value": 0, "source_id": "S1", "page": 42},
+    "acquisitions": {"value": 14, "source_id": "S1", "page": 42},
+    "cash_equivalents": {"value": 22, "source_id": "S1", "page": 40},
+    "debt_due_one_year": {"value": 18, "source_id": "S1", "page": 48},
+    "committed_undrawn": {"value": 25, "source_id": "S1", "page": 49}
+  }
+}

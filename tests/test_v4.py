@@ -109,7 +109,7 @@ class V4Tests(unittest.TestCase):
                 for text in ("Cas fictif", "1 piste en attente", "S1", "2026-03-31", "Aucune action externe"):
                     self.assertIn(text, content)
                 if filename.endswith("pptx"):
-                    self.assertEqual(content.count("1 piste en attente"), 4)
+                    self.assertEqual(content.count("1 piste en attente"), 6)
                     for text in ("23,70", "16,00", "-15,50", "55,00", "0,30"):
                         self.assertIn(text, content)
         cells = worksheet(self.output)

@@ -61,6 +61,7 @@ Convert ingested snake_case keys using the mappings in 07. Preserve the reconcil
 14. Banker Action Plan
 15. Compliance Pre-Screening
 16. Exposure Network, when Agent `22_EXPOSURE_NETWORK_AGENT.md` ran
+17. Senior Decisions, one view for the Managing Director and one for the CEO and General Manager, as defined in `20_EXECUTIVE_EXPORT.md`
 
 ## 5. UX requirements
 
@@ -104,6 +105,10 @@ Draw the investor in the centre and one node per partner. Show holding companies
 Place holding companies inside the participations view, with a chain that shows who received the money, who will issue the shares and who controls the group. Carry the result into the other views: a short summary on the overview, one line per opportunity, connected groups in the risk and compliance views, and gaps in the data view. List partner needs in a separate, unscored group under the opportunities.
 
 Make every company name in the participations view selectable: in the network, the tables, the chain and the labels. A click, a tap or the Enter key opens a card that says what the company is for, with its sources and a link to its official site, or the reason why there is no link. Show the host name next to the link. Do not load an icon, a preview or any other content from that site. Use the profiles from Agent 22 step 6, as checked again after 04, and never show a name without one. Close the card with Escape. Repeat all profiles in every exported file, under `company_profiles` in JSON.
+
+### Senior decisions
+
+Place this section second, right after the dashboard. Let the reader choose the Managing Director or the CEO and General Manager. Open each view with one sentence that states a decision, never with a count. Then show at most three blocks: the ranked files, the stake and the stop conditions for the Managing Director. For the CEO and General Manager, show the use of cash, the internal levers and the trade-offs. Mark the first view as reserved for the bank on screen and in every file. Repeat both views under `leadership` in JSON.
 
 ### Print and export
 

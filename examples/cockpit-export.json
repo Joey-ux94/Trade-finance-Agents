@@ -1,5 +1,5 @@
 {
- "schema_version": "1.2",
+ "schema_version": "1.3",
  "document": "trade_finance_cockpit",
  "cockpit_version": 1,
  "as_of_date": "2026-03-31",
@@ -345,5 +345,88 @@
    "value_lost": 4,
    "unit": "EUR_millions"
   }
- ]
+ ],
+ "leadership": {
+  "managing_director": {
+   "audience": "bank_only",
+   "decision": "Lever d’abord la réserve de contrôle d’export. Aucune équipe commerciale avant.",
+   "rows": [
+    {
+     "opportunity_id": "O1",
+     "label": "Financement de créances",
+     "stage": "clear_reservations_first",
+     "balance": 52,
+     "annual_income_per_10bp": 0.05,
+     "unit": "EUR_millions",
+     "blocking_reservations": 1,
+     "first_owner": "Conformité",
+     "reason": "Première piste à étudier si la réserve est levée.",
+     "source_ids": [
+      "S1"
+     ]
+    }
+   ],
+   "stop_if": [
+    "La Conformité maintient la suspension.",
+    "Les créances sont déjà cédées."
+   ],
+   "note": "Solde total publié, pas un volume gagné. Revenu avant risque, capital et coûts."
+  },
+  "chief_executive": {
+   "decision": "Choisir quel emploi ralentir, ou accepter de puiser dans la trésorerie.",
+   "allocation": [
+    {
+     "label": "Flux d’exploitation",
+     "amount": 30,
+     "unit": "EUR_millions",
+     "detail": null,
+     "source_ids": [
+      "S1"
+     ]
+    },
+    {
+     "label": "Investissements",
+     "amount": -12,
+     "unit": "EUR_millions",
+     "detail": null,
+     "source_ids": [
+      "S1"
+     ]
+    },
+    {
+     "label": "Rachats d’actions",
+     "amount": null,
+     "unit": "EUR_millions",
+     "detail": "À obtenir dans le tableau des flux.",
+     "source_ids": []
+    }
+   ],
+   "levers": [
+    {
+     "label": "Un jour gagné chez les clients",
+     "cash_per_day": 1,
+     "unit": "EUR_millions",
+     "owner": "Direction commerciale et finance",
+     "source_ids": [
+      "S1"
+     ]
+    }
+   ],
+   "trade_offs": [
+    {
+     "question": "Avance bancaire ou encaissement plus rapide ?",
+     "amount": 23.7,
+     "unit": "EUR_millions",
+     "collection_days": 23.7,
+     "internal_option": "Encaisser plus vite, sans coût bancaire.",
+     "other_option": "Tirer une avance, qui se rembourse.",
+     "would_change_the_decision": "Le coût complet de l’avance.",
+     "source_ids": [
+      "S1"
+     ]
+    }
+   ],
+   "note": "Un gain de délai ne se produit qu’une fois."
+  }
+ }
 }
