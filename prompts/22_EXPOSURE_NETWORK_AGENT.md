@@ -36,6 +36,8 @@ Work down this list and record each place checked:
 
 A gap needs at least two different places searched, a next step, an owner and one question to ask. Never guess the name of an unnamed counterparty, even when the press suggests one. Never use paid data.
 
+For a provisional review limited to supplied filings, set the top-level `document_only` flag to `true`. For each unresolved exposure field, use exactly `["investor_filing"]` in `searched`, record a different next step and keep the owner and question. Label this view provisional, withhold external links and keep every hold. Do not select this mode to override a failed full review. The default full review still requires two distinct search locations per gap. A complete scenario only means no amount was left unquantified within its selected perimeter.
+
 ## Step 3: Choose the honest representation
 
 | Status | When | Display |

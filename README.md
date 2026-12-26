@@ -20,6 +20,8 @@ Open `cockpit.html` in that folder. Switch from Treasury to CFO, then inspect th
 
 The [integration guide](INTEGRATION.md) covers real inputs, the offline SEC adapter and the isolated script interfaces. The [French guide](DOCUMENTATION.md) explains the business assumptions. For legal or documentary review, supply structured, public terms and involve qualified professionals.
 
+For a review limited to supplied filings, the [local exposure view](INTEGRATION.md#local-exposure-view) supports an explicitly provisional map with outbound links disabled. The standard review retains its independent search requirements.
+
 ## Try the skill
 
 Start with the [French interactive demo](examples/demo.html) (download and open locally), the [sample executive brief](examples/brief-fr.md) or the [French walkthrough](DOCUMENTATION.md). They use a fictitious group. Move the collection-days slider to see how payment timing affects liquidity. Notice why the leading financing idea stays on hold.

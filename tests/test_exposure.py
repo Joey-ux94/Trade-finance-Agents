@@ -35,7 +35,7 @@ BAD_URLS = (
     "https://polaris.example\\@evil.example/", "https://polaris.example/\"onclick=x", "https://-a.example/",
     "https://bit.ly/abc", "https://www.t.co/abc", "HTTPS://polaris.example/", "https://polaris.example/" + "a" * 300,
     "https://polaris..example/", None, 3, ["https://polaris.example/"],
-    "https://sub.localhost/", "https://bit.ly", "https://www.bit.ly/x", "https://polaris.example/..", "https://polaris.example/./a",
+    "https://sub.bit.ly/example", "https://a.b.t.co/x", "https://sub.localhost/", "https://bit.ly", "https://www.bit.ly/x", "https://polaris.example/..", "https://polaris.example/./a",
     "https://a.b", "https://polaris-.example/", "https://a.xn--p1ai/",
     "https://" + "a." * 124 + "groups/")
 GOOD_URLS = ("https://polaris.example", "https://www.polaris.example/fr/index.html", "https://a-b.com.cn/x_y/",
@@ -412,12 +412,6 @@ class Profiles(Case):
             self.page()
 
     def test_unsafe_addresses_are_refused(self):
-        original = deepcopy(self.profiles)
-        row = next(p for p in self.profiles["profiles"] if p["website"].get("url"))
-        row["website"]["url"] = "https://sub.bit.ly/example"
-        with self.assertRaises(ValueError):
-            review_profiles(self.profiles)
-        self.profiles = original
         site = self.one("Polaris Outillage")["website"]
         for url in BAD_URLS:
             site["url"] = url
