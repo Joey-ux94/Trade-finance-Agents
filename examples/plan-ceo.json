@@ -1,0 +1,8 @@
+{
+  "entity_id": "synthetic-group", "scope": "consolidated", "currency": "EUR", "unit": "millions",
+  "period_start": "2025-01-01", "period_end": "2025-12-31", "as_of_date": "2026-03-31",
+  "opening_cash":20, "minimum_cash":8, "minimum_cash_verified":true,
+  "proposed_spend":7, "spend_week":2, "deferred_week":8, "spend_excluded":true,
+  "weekly_net_cash":[1,-3,-2,1,2,1,2,1,1,0,2,1,1],
+  "stress_weekly_net_cash":[0,-4,-3,0,1,1,1,2,1,0,1,1,1]
+}

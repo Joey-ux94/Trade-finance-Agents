@@ -26,6 +26,18 @@ The [integration guide](INTEGRATION.md) covers real inputs, the offline SEC adap
 
 For a review limited to supplied filings, the [local exposure view](INTEGRATION.md#local-exposure-view) supports an explicitly provisional map with outbound links disabled. The standard review retains its independent search requirements.
 
+## Separate committee briefs
+
+The full cockpit and slide deck are internal bank material. Use the dedicated outputs to prepare separate reviews. These commands produce local, script-free HTML with fictional assumptions. Use a new private directory and file names.
+
+```sh
+umask 077
+python3 -m trade_finance.v4 --demo --output md > ../bank-demo.html
+python3 -m trade_finance.v4 --demo --output ceo > ../company-demo.html
+```
+
+The **Managing Director** compares risk-adjusted contribution, capital cost and break-even revenue. The highest-profit example stays on hold. The **CEO and DG** see when liquidity would breach the approved minimum under stress, what a delay changes and how much could be spent under the model. The same assessment without a plan retains missing information. See [inputs and limits](INTEGRATION.md#committee-briefs).
+
 ## Try the skill
 
 Start with the [French interactive demo](examples/demo.html) (download and open locally), the [sample executive brief](examples/brief-fr.md) or the [French walkthrough](DOCUMENTATION.md). They use a fictitious group. Move the collection-days slider to see how payment timing affects liquidity. Notice why the leading financing idea stays on hold.
@@ -45,7 +57,7 @@ python3 -m venv .venv
 
 Optional browser tests require Playwright and Chromium. Run `python3 scripts/test_demo.py` for the original interactive demo at nine viewport widths and `python3 -m scripts.test_cockpit` for all fourteen roles, scenarios, holds and evidence navigation at eleven viewport widths. Both tests serve only the selected HTML document in an offline browser without starting a web server.
 
-Read [SECURITY.md](SECURITY.md) before connecting an agent. The host enforces isolation, tool permissions and spending approvals. The Python engine performs local checks and cannot grant permission to act. Skill release 4.0.1 preserves the v1.0 input contract and V4.0 result version.
+Read [SECURITY.md](SECURITY.md) before connecting an agent. The host enforces isolation, tool permissions and spending approvals. The Python engine performs local checks and cannot grant permission to act. Skill release 4.1.0 preserves the v1.0 input contract and V4.0 result version.
 
 The example returns a 60-day cash conversion cycle and a provisional priority A on hold. Keep private workspaces outside the repository. No optional comparison or paid service runs in these commands.
 

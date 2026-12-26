@@ -26,7 +26,7 @@ PROMPTS = (
 FILES = (
     "SKILL.md", "NOTICE.md", "INTEGRATION.md", "requirements.txt",
     *(f"examples/{name}.json" for name in ("review", "scenarios", "peers", "controls", "exposure", "exposure-impact",
-                                      "exposure-profiles", "decision-inputs")),
+                                      "exposure-profiles", "decision-inputs", "plan-md", "plan-ceo")),
     *(f"prompts/{name}.md" for name in PROMPTS),
     *(f"schemas/{name}" for name in SCHEMAS), "schemas/cockpit-export.schema.json",
 )
@@ -120,7 +120,7 @@ def tool(module, function):
         parts.append(inline("citations"))
     elif module != "citations":
         parts.append(inline("amounts"))
-        if not module.startswith("exposure"):
+        if not module.startswith("exposure") and module != "steering":
             parts.append(inline("treasury"))
         if module == "direction":
             parts.append(inline("bridge"))
@@ -139,6 +139,7 @@ def build(output):
     files["scripts/check_cockpit.py"] = standalone()
     files["scripts/simulate.py"] = tool("scenarios", "run_scenarios")
     files["scripts/decision_bridge.py"] = tool("bridge", "decision_bridge")
+    files["scripts/steering.py"] = tool("steering", "simulate_plan")
     files["scripts/direction.py"] = tool("direction", "direction_view")
     files["scripts/benchmark.py"] = tool("peers", "benchmark")
     files["scripts/challenge.py"] = tool("challenge", "challenge")

@@ -1,0 +1,10 @@
+{
+  "entity_id": "synthetic-group", "scope": "consolidated", "currency": "EUR", "unit": "millions",
+  "period_start": "2025-01-01", "period_end": "2025-12-31", "as_of_date": "2026-03-31",
+  "horizon_days": 365, "annual_hurdle_pct": 12,
+  "deals": [
+    {"opportunity_id":"O1", "flow_id":"AR-2025-A", "revenue":"1.0", "funding_cost":"0.2", "operating_cost":"0.1", "expected_loss":"0.1", "allocated_capital":2},
+    {"opportunity_id":"O2", "flow_id":"lot-O2", "revenue":"0.50", "funding_cost":"0.12", "operating_cost":"0.08", "expected_loss":"0.05", "allocated_capital":"1.25"},
+    {"opportunity_id":"O3", "flow_id":"lot-O3", "revenue":"0.55", "funding_cost":"0.17", "operating_cost":"0.12", "expected_loss":"0.09", "allocated_capital":"2"}
+  ]
+}

@@ -102,16 +102,16 @@ class AgentTests(unittest.TestCase):
                 self.assertIn(b"Required Notice:", package.read("NOTICE.md"))
                 self.assertEqual(package.read("examples/review.json"), EXAMPLE)
                 for fixture in ("scenarios", "peers", "controls", "exposure", "exposure-impact", "exposure-profiles",
-                                "decision-inputs"):
+                                "decision-inputs", "plan-md", "plan-ceo"):
                     path = f"examples/{fixture}.json"
                     self.assertEqual(package.read(path), (ROOT / path).read_bytes())
                 self.assertEqual(set(f for f in files if f.startswith("prompts/")),
                                  {f"prompts/{p.name}" for p in (ROOT / "prompts").glob("*.md")})
                 for name in files:
                     self.assertRegex(name, r"^(?:SKILL\.md|INTEGRATION\.md|NOTICE\.md|requirements\.txt|"
-                                           r"examples/(?:review|scenarios|peers|controls|exposure|exposure-impact|exposure-profiles|decision-inputs)\.json|"
+                                           r"examples/(?:review|scenarios|peers|controls|exposure|exposure-impact|exposure-profiles|decision-inputs|plan-ceo|plan-md)\.json|"
                                            r"prompts/\w+\.md|schemas/[\w.-]+\.json|"
-                                           r"scripts/(?:check_cockpit|benchmark|challenge|check_sources|check_exports|companyfacts|decision_bridge|direction|exposure|exposure_impact|exposure_profiles|simulate)\.py)$")
+                                           r"scripts/(?:check_cockpit|benchmark|challenge|check_sources|check_exports|companyfacts|decision_bridge|direction|steering|exposure|exposure_impact|exposure_profiles|simulate)\.py)$")
                     package.read(name).decode("utf-8")
                 script = folder / "standalone.py"
                 script.write_bytes(package.read("scripts/check_cockpit.py"))
