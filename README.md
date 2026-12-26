@@ -8,7 +8,9 @@ Built for senior transaction-banking professionals preparing client meetings, ac
 
 ## Run a V4 review
 
-The optional V4 engine produces a French dashboard, editable Excel model, four PowerPoint slides and a JSON assessment from one reviewed observation. Ten role views cover treasury, finance, the CFO, trade finance analysts, Associate Directors, Directors, Managing Directors, general management, the CEO and export operations.
+The optional V4 engine produces a French dashboard, editable Excel model, four PowerPoint slides and a JSON assessment from one reviewed observation. Fourteen role views cover treasury, finance, the CFO, the banking team from Analyst through Managing Director, relationship coverage, supply chain, general management, the CEO and export operations.
+
+Each internal opportunity file pairs direct evidence and its locator with a possible objection, the parties to verify, the missing documents and the teams reviewing holds. Optional [cash flow facts](INTEGRATION.md#v4-in-a-local-checkout) help reconcile movements in receivables, stocks and payables with the reported cash effect. An unexplained difference calls for review.
 
 From a checkout with the dependencies below, run the fictitious case in a **new private folder**.
 
@@ -39,7 +41,7 @@ python3 -m venv .venv
 .venv/bin/python scripts/build_skill.py
 ```
 
-Optional browser tests require Playwright and Chromium. Run `python3 scripts/test_demo.py` for the original interactive demo at nine viewport widths and `python3 -m scripts.test_cockpit` for all ten roles, scenarios, holds and evidence navigation at eleven viewport widths. Both tests serve only the selected HTML document in an offline browser without starting a web server.
+Optional browser tests require Playwright and Chromium. Run `python3 scripts/test_demo.py` for the original interactive demo at nine viewport widths and `python3 -m scripts.test_cockpit` for all fourteen roles, scenarios, holds and evidence navigation at eleven viewport widths. Both tests serve only the selected HTML document in an offline browser without starting a web server.
 
 Read [SECURITY.md](SECURITY.md) before connecting an agent. The host enforces isolation, tool permissions and spending approvals. The Python engine performs local checks and cannot grant permission to act. Skill release 4.0.1 preserves the v1.0 input contract and V4.0 result version.
 

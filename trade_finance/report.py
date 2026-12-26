@@ -154,49 +154,197 @@ def _selector(name, label, panels):
     </div>"""
 
 
+_PRODUCTS = {
+    "SCF": ("Paiement anticipé des fournisseurs", "L’acheteur confirme la facture. La banque paie le fournisseur, puis l’acheteur règle à l’échéance.",
+            "Écarter toute facture sans rapprochement commande, réception et facture ou sans approbation ferme du solde après acomptes."),
+    "Receivables Finance": ("Cession de créances", "Le vendeur cède une facture. Vérifier qui encaisse le règlement du débiteur et qui porte le recours.",
+            "Exclure les factures contestées, déjà cédées ou incessibles. Rapprocher les avoirs et les compensations."),
+    "Inventory Finance": ("Financement des stocks", "Relier le propriétaire, le dépositaire et le prêteur aux lots que ce dernier pourrait réaliser.",
+            "Écarter un lot sans titre vérifiable, rang établi ou débouché licite. Préserver le stock de sécurité."),
+    "Guarantees": ("Garanties", "Identifier donneur d’ordre, banque garante et bénéficiaire. Pour une restitution d’acompte, le fournisseur demande la garantie au profit de l’acheteur.",
+            "Vérifier le fait générateur, les pièces d’appel et l’extinction. Pour un acompte, isoler le solde versé et remboursable."),
+    "Documentary Trade": ("Crédit documentaire", "L’acheteur mandate la banque émettrice au bénéfice du vendeur contre documents conformes.",
+            "Suspendre en cas de pièces manquantes, de délai dépassé ou de divergence non levée."),
+    "Import / Export Finance": ("Financement import / export", "Relier vendeur, acheteur, expédition et bénéficiaire du paiement.",
+            "Écarter les flux sans destination, utilisateur final ou licences établis."),
+    "ESG-linked Trade": ("Financement lié à des indicateurs de durabilité", "Identifier le débiteur, les flux et le vérificateur de la performance.",
+            "Refuser un ajustement de marge sans indicateur vérifiable ni référence contractuelle."),
+    "FX / Risk Management": ("Couverture de change", "Reconstituer les flux nets à payer ou recevoir par entité, devise et échéance.",
+            "Écarter une couverture additionnelle si les contrats ou compensations existants neutralisent le risque."),
+    "Trade-related Cash Management": ("Gestion des flux commerciaux", "Rapprocher comptes de collecte, payeurs et factures par devise.",
+            "Exclure les fonds bloqués ou déjà affectés du solde utilisable."),
+    "Other": ("Autre instrument", "Identifier le payeur, le bénéficiaire et le transfert de risque.",
+              "Suspendre la structuration sans revue spécialisée de l’instrument."),
+}
+_DISPOSITION = {"hold": "Suspendue", "human_review": "Revue interne", "monitor": "Surveillance", "drop": "Écartée"}
+
+
+def _fact(bridge, key, money, signed=False):
+    fact = bridge["facts"].get(key)
+    if not fact:
+        return "non documenté"
+    return (money(fact["value"], signed) +
+            f' <small>[{_text(fact["source_id"])}, p. {_text(fact["page"])}]</small>')
+
+
+def _files(result):
+    rows = result["workfiles"]
+    decisions = {r["opportunity_id"]: r for r in result["decisions"]}
+    if len(rows) != len(decisions) or {r["opportunity_id"] for r in rows} != set(decisions):
+        raise ValueError("unmatched decision files")
+    sources = {r["source_id"] for r in result["sources"]}
+    cards = []
+    for pos, row in enumerate(rows):
+        key = row["opportunity_id"]
+        d = decisions[key]
+        title, parties, stop = _PRODUCTS[row["product"]]
+        facts = []
+        for fact in row["evidence"]:
+            if fact["source_id"] not in sources:
+                raise ValueError("unlisted file evidence")
+            facts.append(f'<li>{_text(fact["data_point"])} <small>[{_text(fact["source_id"])}] · {_text(fact["locator"])}</small></li>')
+        owners = sorted({_OWNERS.get(f["owner"], f["owner"]) for f in result["controls"]["findings"]
+                         if f["opportunity_id"] == key})
+        owners = _list(owners) if owners else "Validation humaine requise"
+        cards.append(f"""<details class="file" id="file-{pos}">
+          <summary>{_text(key)} · {title} · {_DISPOSITION[d["disposition"]]}</summary>
+          <div class="filebody">
+            <section><h3>Éléments du dossier</h3><ul>{''.join(facts) or '<li>Aucune donnée directement attribuée à la cible.</li>'}</ul>
+            <p><b>Objection possible</b> · {_text(row["objection"])}</p>
+            <p><b>Contrainte à vérifier</b> · {_text(row["constraint"])}</p></section>
+            <section><h3>Structure à vérifier</h3><p>{parties}</p>
+            <p><b>Pièces attendues</b> · {_text(row["required_evidence"])}</p>
+            <p class="stop">{stop}</p><p><b>Responsables</b> · {owners}</p></section>
+          </div></details>""")
+    if not cards:
+        return ""
+    return f"""<article id="files"><h2>Dossiers à instruire</h2>
+      <p class="note">Usage interne. Les extraits et objections sont à vérifier. Les schémas de paiement sont indicatifs.
+      La conformité, l’éligibilité des actifs et l’accord de crédit restent trois vérifications distinctes.</p>
+      {''.join(cards)}</article>"""
+
+
 def _roles(result, money, refs):
     profiles = result["profiles"]
+    bridge = result["decision_bridge"]
+    if bridge.get("external_action_authorized") is not False:
+        raise ValueError("invalid scope for financial evidence")
     finance, treasury, cfo = (profiles[k] for k in ("finance", "treasurer", "cfo"))
     analyst, associate, director = (profiles[k] for k in ("analyst", "associate_director", "director"))
     md, dg, ceo, export = (profiles[k] for k in ("md", "dg", "ceo", "export"))
-    amounts = _list(f"{_SCENARIOS.get(k, k)} {money(v, True)}" for k, v in treasury["cash_by_scenario"].items())
-    origins = _list(f"{key} ({count})" for key, count in analyst["origins"].items())
+    vp, supply = profiles["vp"], profiles["supply_chain"]
+    rows = result["analysis"]["scenarios"]
+    base = result["analysis"]["baseline"]
+    adverse = next((s for s in rows if s["scenario_id"] == ceo["adverse_scenario"]), None)
+    if ceo["incomplete_scenarios"]:
+        downside = "Pire effet indéterminé. Au moins une simulation ne peut pas être chiffrée."
+    elif not adverse:
+        downside = "Aucun décaissement net simulé. La résistance à un choc reste à tester."
+    else:
+        downside = f'Tension la plus forte · {_text(_SCENARIOS.get(adverse["scenario_id"], adverse["scenario_id"]))} · {money(adverse["cash_effect"], True)}{refs}'
+        share = ceo["adverse_share_of_operating_cash_pct"]
+        if share is not None:
+            downside += f' · {_number(share, "%")} du flux d’exploitation de la période de {_fact(bridge, "operating_cash_flow", money)}.'
+    limits = []
+    if not bridge["cycle_available"]:
+        limits.append("Cycle complet inconnu.")
+    if base["dpo_days"] is None:
+        limits.append("Délai fournisseur inconnu.")
+    if rows and all(s["dpo_change_days"] == 0 for s in rows):
+        limits.append("Délais fournisseurs inchangés par hypothèse.")
+    limits.extend(_text(_warning(s)) + "." for s in base["proxies"] if not s.startswith("ccc_days"))
+    scope = " ".join(limits) or "Comparer les dates et les périmètres avant toute extrapolation."
+    amounts = " · ".join(f'{_text(_SCENARIOS.get(k, k))} {money(v, True)}' for k,v in treasury["cash_by_scenario"].items())
+    cash = _fact(bridge, "cash_equivalents", money)
+    debt = _fact(bridge, "debt_due_one_year", money)
+    lines = _fact(bridge, "committed_undrawn", money)
+    movement = bridge["balances_change"]
+    reported = _fact(bridge, "reported_wc_cash_effect", money, True)
+    gap = money(bridge["unreconciled_difference"], True)
+    comparison = f'Effet mécanique du BFR commercial {money(bridge["implied_trade_cash_effect"], True)}{refs} · Effet de BFR publié {reported}.'
+    cashflow = _fact(bridge, "operating_cash_flow", money, True)
+    sources = _list(f"{key} ({count})" for key, count in analyst["origins"].items())
     coverage = _list(f"{_METRICS[k]} ({count})" for k, count in associate["coverage"].items())
     owners = _list(_OWNERS.get(o, o) for o in dg["owners"])
+    queue = " · ".join(f"{_text(_OWNERS.get(k, k))} — {_list(ids)}" for k, ids in director["owner_queue"].items())
+    products = lambda groups: " · ".join(f"{_PRODUCTS[k][0]} ({_list(v)})" for k, v in groups.items())
+    items = products(vp["products"]) or "Aucune piste à structurer."
+    draw = result["analysis"]["receivables_finance"]
+    if draw is not None:
+        cfo_card = ("Comparer le produit net au coût du financement existant",
+                    f'Avance simulée · Brut {money(cfo["gross_advance"])} · Coût {money(cfo["cost"])} · Net {money(cfo["net_proceeds"])}{refs}',
+                    "Écarter le tirage si recours, coûts non modélisés ou plafonds résiduels restent indéterminés.", "draw")
+    else:
+        cfo_card = ("Quel montant retenir dans le budget de trésorerie ?",
+                    f"{comparison} Flux d’exploitation {cashflow}.",
+                    "Aucune avance chiffrée. Isoler change, cessions et reclassements avant de reconduire un gain de trésorerie.", "cash")
+    stock = money(movement["inventory"], True)
+    # Illustrate the next check with an excerpt, never promote a held item.
+    def example(*preferred, candidates=None):
+        rank = {key: index for index, key in enumerate(preferred)}
+        available = (r for r in result["workfiles"] if r["evidence"]
+                     and (not rank or r["product"] in rank)
+                     and (not candidates or r["opportunity_id"] in candidates))
+        file = min(available, key=lambda r: rank.get(r["product"], 0), default=None)
+        if not file:
+            return ""
+        f = file["evidence"][0]
+        if len(f["data_point"]) > 300:
+            return f' Vérifier le dossier {_text(file["opportunity_id"])} · {_text(f["locator"])}.'
+        return (f' Point à vérifier · {_text(file["opportunity_id"])} · {_text(f["data_point"])}'
+                f' <small>[{_text(f["source_id"])}] · {_text(f["locator"])}</small>')
+    sample = example()
+    md_sample = example(candidates=set(md["internal_review"]))
+    structure = example("Guarantees", "Documentary Trade", "SCF", "Receivables Finance", "Inventory Finance")
+    operations = example("SCF", "Inventory Finance", "Import / Export Finance", "Receivables Finance")
+    ceo_limit = "Ne pas engager de capital sans tester les échéances et le minimum de liquidité approuvé."
+    target = "files" if result["workfiles"] else "controls"
     panels = [
-        ("Trésorerie", "Comparer les décalages de trésorerie", amounts,
-         "Confronter les encaissements attendus aux échéances de paiement et au stock de sécurité."),
-        ("Spécialiste finance", "Expliquer la variation du besoin en fonds de roulement",
-         f'Ouverture {money(finance["opening"])} · Clôture {money(finance["closing"])} · Variation {money(finance["change"], True)}',
-         "Isoler les effets de périmètre, de change et les reclassements sans effet de trésorerie."),
-        ("Direction financière · CFO", "Vérifier le coût de l’avance hypothétique",
-         f'Brut {money(cfo["gross_advance"])} · Coût {money(cfo["cost"])} · Net {money(cfo["net_proceeds"])}',
-         "Vérifier les limites, le recours et les frais exclus avant de comparer les modes de financement."),
-        ("Analyste trade finance", "Remonter aux pièces justificatives",
-         f'Sources financières — {_list(analyst["source_ids"])}. Origines indépendantes par piste — {origins}.',
-         "Vérifier chaque référence et regrouper les republications avant d’évaluer la pertinence."),
-        ("Associate Director", "Vérifier la comparabilité des entreprises",
-         f'Écart de cycle à la médiane — {_days(associate["cycle_gap_days"], True)}. Échantillons — {coverage}.',
-         "Contrôler les exclusions et les méthodes de calcul avant d’interpréter les écarts."),
-        ("Director", "Affecter les vérifications prioritaires",
-         f'Suspensions — {_list(director["holds"])}. Pré-contrôles incomplets — {_list(director["unresolved_checks"])}.',
-         "Attribuer chaque réserve à un responsable et documenter les pièces manquantes."),
-        ("Managing Director", "Allouer les ressources d’analyse",
-         f'Revue interne — {_list(md["internal_review"])}. Pistes suspendues — {_text(md["held_count"])} sur {_text(md["total_count"])}.',
-         "Réserver les dossiers suspendus au traitement des points bloquants."),
-        ("Direction générale · DG", "Coordonner les équipes",
-         f'Points à traiter — {_text(dg["findings"])}. Équipes concernées — {owners}.',
-         "Fixer une échéance et une preuve de résolution pour chaque point."),
-        ("Présidence · CEO", "Évaluer la résistance de la trésorerie",
-         f'Effet le plus bas calculé — {money(ceo["worst_modelled_cash"], True)}. Scénarios incomplets — {_text(ceo["incomplete_scenarios"])}.',
-         "Comparer le besoin potentiel aux ressources mobilisables et aux risques absents des scénarios."),
-        ("Responsable export", "Contrôler le dossier documentaire",
-         f'Pistes suspendues — {_list(export["holds"])}. Contrôles juridiques et export — {len(export["checks"])}.',
-         "Vérifier parties, clauses, pièces, échéances et lieu de présentation avec les spécialistes."),
+        ("Trésorerie", "Quand le solde risque-t-il de passer sous le minimum ?",
+         (amounts + refs if amounts else "Aucun scénario de délais.") + f" Trésorerie et équivalents à la clôture · {cash}.",
+         "Établir le point bas sur treize semaines, par entité et devise. Retirer les fonds bloqués et les lignes déjà affectées.", "scenarios" if rows else "cash"),
+        ("Spécialiste finance", "Expliquer le mouvement du BFR commercial",
+         f'Ouverture {money(finance["opening"])} · Clôture {money(finance["closing"])} · Variation {money(finance["change"], True)}{refs}',
+         "Rapprocher les flux clients, stocks et fournisseurs à périmètre et change constants.", "cash"),
+        ("Direction financière · CFO", *cfo_card),
+        ("Analyst · Trade finance", "Quelles preuves justifient chaque piste ?",
+         f'Origines indépendantes par piste · {sources}. Sources du BFR · {_list(analyst["source_ids"])}.' + sample,
+         "Reprendre les pages du dossier et distinguer montants publiés, déductions et hypothèses. Une republication ne corrobore pas un fait.", target),
+        ("Associate · Analyse", "Rapprocher le bilan du tableau de flux", comparison + f" Écart à expliquer (publié moins mécanique) · {gap}{refs}.",
+         "Vérifier périmètre, change et variations sans encaissement. Un écart ne prouve pas une erreur comptable.", "cash"),
+        ("VP · Structuration", "Qui paie qui et quel risque est transféré ?", items + structure,
+         ("Double financement à exclure · " + _list(vp["overlap_ids"]) + ". " if vp["overlap_ids"] else "") +
+         "Vérifier les parties, l’échéance, le recours et la preuve de livraison.", target),
+        ("Associate Director", "La comparaison avec les pairs est-elle défendable ?",
+         (f'Écart de cycle à la médiane · {_days(associate["cycle_gap_days"], True)}. Échantillons · {coverage}.'
+          if associate["coverage"] else "Aucun panel comparable. Classement et médiane indisponibles."),
+         "Exiger au moins trois pairs admissibles par ratio et une base de calcul comparable.", "cash"),
+        ("Director", "À qui confier la levée de chaque réserve ?", queue or "Aucune réserve remontée. Examen humain requis.",
+         f'Pré-contrôles incomplets · {_list(director["unresolved_checks"])}. Désigner un responsable par pièce et fixer une date de revue.', "controls"),
+        ("Managing Director", "Faut-il mobiliser une équipe commerciale ?",
+         (f'Revue interne possible · {_list(md["internal_review"])}.' if md["internal_review"] else "Aucune piste admissible à la sélection interne.") +
+         f' Suspensions · {md["held_count"]} sur {md["total_count"]}.' + md_sample,
+         "Réserver les ressources aux vérifications tant que la piste est suspendue. Ne déduire aucun revenu bancaire des gains de BFR.", target),
+        ("Banquier d’affaires", "Faut-il refinancer ou sécuriser un flux ?",
+         f"Trésorerie et équivalents · {cash}. Dette à moins d’un an · {debt}. Lignes confirmées non tirées · {lines}.",
+         "Comparer l’échéancier aux ressources mobilisables, aux sûretés et au coût complet. Tester d’abord le maintien des financements actuels.", target),
+        ("Expert supply chain", "Quel flux reste éligible après contrôle des pièces ?",
+         f'Variation des stocks · {stock}{refs}. ' + (products(supply["products"]) or "Aucun instrument de chaîne d’approvisionnement identifié.") + operations,
+         "Rapprocher commande, réception, facture approuvée et acompte résiduel. Retirer les lots gagés et les créances déjà cédées.", target),
+        ("Direction générale · DG", "Quels arbitrages traiter en comité ?",
+         f'Points à traiter · {dg["findings"]}. Équipes concernées · {owners}.',
+         "Exiger pour chaque réserve un responsable, une échéance et un justificatif de clôture.", "controls"),
+        ("Présidence · CEO", "La trésorerie résisterait-elle à un retard ?", downside + sample,
+         ceo_limit + " Le flux d’exploitation sert de repère historique, sans garantie de liquidité disponible.", "cash"),
+        ("Responsable export", "Le dossier permet-il de lancer l’expédition ?",
+         f'Pistes suspendues · {_list(export["holds"])}. Contrôles juridiques et export · {len(export["checks"])}.',
+         "Vérifier les contreparties, la destination, l’utilisateur final, les licences et les dates de présentation avant tout engagement.", "controls"),
     ]
+    links = {"controls": "Voir les réserves", "files": "Examiner les dossiers", "cash": "Vérifier les calculs",
+             "scenarios": "Comparer les scénarios", "draw": "Vérifier le tirage"}
     return _selector("roles", "Lecture par métier", [
-        (role, f'<h3>{title}</h3><p>{value}{refs if role in ("Trésorerie", "Spécialiste finance", "Présidence · CEO") else ""}</p>'
-               f'<p class="note">{action}</p>') for role, title, value, action in panels
+        (role, f'<h3>{title}</h3><p>{value}</p><p class="note">{action}</p><p class="scope">{scope}</p>'
+               f'<a href="#{dest}">{links[dest]} →</a>') for role, title, value, action, dest in panels
     ])
 
 
@@ -291,7 +439,7 @@ def _benchmark(peer):
 
 
 def _control_rows(result):
-    status = {"hold": "Suspendue", "human_review": "Revue interne", "monitor": "Surveillance", "drop": "Écartée"}
+    status = _DISPOSITION
     rows = [
         (r["opportunity_id"], status[r["disposition"]], _STATUS.get(r["compliance_status"], r["compliance_status"]),
          "Incomplet" if r["missing_check"] else "À confirmer", r["independent_origins"])
@@ -338,6 +486,15 @@ p+p,h3+p{margin-top:5px}
 .notice a{color:inherit}
 article,#roles{background:white;border-radius:18px;border:1px solid var(--line);padding:clamp(18px,2.2vw,28px)}
 #roles{display:grid;grid-template-columns:minmax(210px,25%) 1fr;gap:28px;padding-block:19px;align-items:center}
+#roles .scope{background:var(--tint);font-size:.87rem;padding:8px 10px;border-radius:8px;margin:10px 0}
+#roles a{font-size:.9rem;font-weight:650}
+#files{margin-bottom:16px}
+.file{border-top:1px solid var(--line);padding-top:6px}
+.filebody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px;padding:12px 0}
+.filebody section{background:#f4f8f7;padding:15px;border-radius:10px}
+.filebody ul{padding-left:18px;font-size:.92rem}
+.filebody li{margin-bottom:8px}
+.filebody .stop{color:var(--rust)}
 label{display:grid;gap:6px}
 [hidden]{display:none!important}
 select{background:white;color:var(--ink);border:1px solid #8fa9a3;border-radius:8px;font:600 .95rem system-ui;
@@ -460,6 +617,8 @@ def render(result, synthetic=False):
     sources = [(s["source_id"], s["title"], _date_label(s["publication_date"])) for s in result.get("sources", [])]
     if not set(base["source_ids"]) <= {s[0] for s in sources}:
         raise ValueError("unlisted financial source")
+    if any(f["source_id"] not in base["source_ids"] for f in result["decision_bridge"]["facts"].values()):
+        raise ValueError("unlisted cash flow source")
     refs = ' <small>' + " ".join(f"[{_text(key)}]" for key in base["source_ids"]) + "</small>"
     registers = _table(("Référence", "Publication", "Date"), sources) if sources else ""
     locked = result["profiles"]["cfo"].get("held_receivables_ids", [])
@@ -510,6 +669,7 @@ def render(result, synthetic=False):
         {_benchmark(result.get("benchmark"))}
       </article>
     </div>
+    {_files(result)}
     <article id="controls">
       <h2>Contrôles avant toute discussion commerciale</h2>
       <p class="note">La priorité commerciale ne lève aucune suspension. Les dossiers restent soumis aux validations internes.</p>

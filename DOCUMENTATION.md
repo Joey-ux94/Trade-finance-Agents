@@ -61,7 +61,7 @@ Le framework est une chaîne d'agents spécialisés, chacun avec une responsabil
 | 17 | [Comparaison sectorielle](prompts/17_PEER_BENCHMARK.md) | Quels groupes sont comparables pour chaque ratio et lesquels faut-il exclure ? |
 | 18 | [Revue juridique et documentaire](prompts/18_LEGAL_CONTRACT_REVIEW.md) | Quelles clauses, pièces ou dates restent à vérifier ? |
 | 19 | [Examen contradictoire](prompts/19_RED_TEAM_REVIEW.md) | Quelles hypothèses ou utilisations multiples du même flux imposent une suspension ? |
-| 20 | [Supports de décision](prompts/20_EXECUTIVE_EXPORT.md) | Quelles décisions préparer pour chacun des dix profils et quelles réserves conserver ? |
+| 20 | [Supports de décision](prompts/20_EXECUTIVE_EXPORT.md) | Quelles décisions préparer pour chacun des quatorze profils et quelles réserves conserver ? |
 | 21 | [Import de données financières](prompts/21_FINANCIAL_DATA_CONNECTOR.md) | Quelles données d’un fichier public SEC Company Facts peut-on rapprocher du rapport annuel ? |
 | 22 | [Toile des participations](prompts/22_EXPOSURE_NETWORK_AGENT.md) | Que risque le groupe si un partenaire détenu, garanti ou préfinancé ne paie plus ? Quelles holdings le contrôlent, à quoi sert chaque société, et qu’est-ce que cela change pour le trade finance ? |
 
@@ -308,7 +308,7 @@ Dans le cas fictif, le BFR commercial passe de 57 à 65 M€ en 2025. Une réduc
 
 ### Dossier réel
 
-Retirer `--demo` et transmettre sur l’entrée standard un objet JSON privé avec exactement quatre clés, par exemple via `python3 -m trade_finance.v4 < ../prive/analyse.json`.
+Retirer `--demo` et transmettre sur l’entrée standard un objet JSON privé avec quatre clés obligatoires et une clé facultative, par exemple via `python3 -m trade_finance.v4 < ../prive/analyse.json`.
 
 | Clé | Contenu attendu |
 |---|---|
@@ -316,6 +316,11 @@ Retirer `--demo` et transmettre sur l’entrée standard un objet JSON privé av
 | `scenarios` | Périmètre, période, devise, unité et au moins une simulation de délais ou de financement |
 | `peers` | Échantillon de comparaison à la même date d’analyse, ou `null`. La médiane exige au moins trois comparables par indicateur. |
 | `controls` | Positions, flux, éléments contractuels et hypothèses à examiner. Un objet vide suspend toutes les pistes. |
+| `decision_inputs` | Facultatif. Reprendre le périmètre exact de l’observation financière et ajouter les flux, soldes et lignes confirmées justifiés, avec une source et une page par montant. Voir [le contrat et l’exemple](INTEGRATION.md#v4-in-a-local-checkout). |
+
+L’Analyst contrôle les pièces, l’Associate rapproche le bilan des flux et le VP vérifie la structure de paiement. L’Associate Director teste les comparables. Le Director répartit les réserves et le MD décide des travaux internes à engager. Le banquier d’affaires compare les ressources existantes. L’expert supply chain vérifie les justificatifs du flux. Une objection chiffrée doit porter sa propre référence, même si le montant est déjà cité ailleurs.
+
+Pour le CFO, l’effet mécanique correspond à l’opposé de la variation du BFR commercial. L’écart à expliquer est le flux de BFR publié diminué de cet effet. Il peut inclure change, périmètre et mouvements sans effet de trésorerie. La vue CEO rapporte le scénario le plus défavorable au flux d’exploitation positif de la même période uniquement si toutes les simulations sont chiffrées et qu’une sortie nette est simulée. La trésorerie doit encore établir le point bas hebdomadaire et vérifier la disponibilité des fonds.
 
 Utiliser les références de dépôt et les hypothèses propres au dossier. Les chiffres fictifs ne complètent jamais des données manquantes. Si un contrôle échoue, écarter les résultats concernés jusqu’à correction. Sans outil d’exécution, préciser les vérifications effectuées manuellement et celles restant à faire. Ne jamais présenter une simulation comme une liquidité disponible.
 

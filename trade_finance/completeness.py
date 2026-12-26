@@ -90,16 +90,20 @@ def check_exports(visible_texts, exports, interface_labels):
     for name, content in exports.items():
         plain = _clean(content)
         hay, numbers, words = _key(plain), _numbers(plain), _words(plain)
-        measures = _measures(plain)
+        # Skip impossible substring searches on large files with thousands of labels.
+        alphabet = set(hay)
+        measures = None
         for index, text in rows.values():
             key, own = _key(text), _numbers(text)
-            if not key or _found(key, hay):
+            if not key or (alphabet.issuperset(key) and _found(key, hay)):
                 continue
             source = visible_texts[index].strip()
             if _IDENTIFIER.fullmatch(source) and re.search(rf"(?<!\w){source}(?!\w)", content):
                 continue
             # Structured files hold 62.9 where the screen shows "62,9 %". Accept this for short texts only.
             if len(text) <= 60 and own and own <= numbers and _words(text) <= words:
+                if measures is None:
+                    measures = _measures(plain)
                 if all(n not in measures or units <= measures[n] for n, units in _measures(text).items()):
                     continue
             missing.append({"export": name, "index": index})
