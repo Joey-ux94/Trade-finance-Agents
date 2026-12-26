@@ -115,6 +115,8 @@ Offer four one-click actions on every view and show the file format on each butt
 | Spreadsheet | CSV, UTF-8 with BOM, `;` separator and decimal comma for a French Excel, one fact per row | Excel, Power BI |
 
 - Build all formats from the same data, so that they can never disagree with the screen.
+- Export every fact from every view into every file: tables, notes, caveats, missing data, sources and the text behind each selectable node. A chart becomes a table or bars with its values. Export the settings and the scenario shown on screen.
+- Before delivery, collect the text of every view, including each selected node, and extract the text of every file. Run `scripts/check_exports.py` on them. Only buttons and section titles may be listed as `interface_labels`. Fix every other gap. Without a runner, compare view by view and state that the check did not run.
 - Carry the compliance hold in every file: header on each PDF page, `diffusion` block in JSON, one column on each CSV row.
 - Keep missing values as `null` in JSON and empty in CSV, never zero.
 - Neutralise spreadsheet formulas: prefix any text cell that starts with `=`, `+`, `-` or `@` with an apostrophe.

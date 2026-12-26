@@ -36,6 +36,11 @@ class ExportContract(unittest.TestCase):
             "figure without source": lambda d: d["metrics"][0].update(source_ids=[]),
             "unknown field": lambda d: d.update(password="x"),
             "no hold block": lambda d: d.pop("diffusion"),
+            "treasury view dropped": lambda d: d.pop("treasury"),
+            "activity view dropped": lambda d: d.pop("activity"),
+            "compliance findings dropped": lambda d: d["compliance"].pop("official_findings"),
+            "notes dropped": lambda d: d.pop("view_notes"),
+            "signal without source": lambda d: d.update(public_signals=[{"verified": False, "text": "x", "source_ids": []}]),
         }
         for name, change in changes.items():
             self.setUp()

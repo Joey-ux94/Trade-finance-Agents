@@ -96,6 +96,8 @@ def tool(module, function):
     if module == "challenge":
         parts.extend(["from collections import defaultdict\nfrom datetime import datetime, timezone",
                       decision_helpers()])
+    elif module == "completeness":
+        parts.append(inline("citations"))
     elif module != "citations":
         parts.append(inline("amounts"))
         if not module.startswith("exposure"):
@@ -117,6 +119,7 @@ def build(output):
     files["scripts/challenge.py"] = tool("challenge", "challenge")
     files["scripts/companyfacts.py"] = tool("connector", "from_companyfacts")
     files["scripts/check_sources.py"] = tool("citations", "check_sources")
+    files["scripts/check_exports.py"] = tool("completeness", "check_exports")
     files["scripts/exposure.py"] = tool("exposure", "map_exposures")
     files["scripts/exposure_impact.py"] = tool("exposure_impact", "review_impacts")
     if len(files) > 100 or sum(len(s.encode("utf-8")) for s in files.values()) > 5_000_000:
