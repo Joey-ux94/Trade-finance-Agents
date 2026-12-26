@@ -93,7 +93,7 @@ class DirectionTests(unittest.TestCase):
         split = self.chief()["allocation"]
         self.assertEqual(split, {"free_cash_flow": "18.000000", "shareholder_returns": "9.000000", "missing": [],
                                  "returns_share_of_free_cash_flow_pct": "50.0", "left_after_uses": "-5.000000"})
-        for key in ("operating_cash_flow", "capital_expenditure", "dividends", "share_buybacks", "acquisitions"):
+        for key in ("operating_cash_flow", "capital_expenditure", "acquisitions", "equity_investments", "dividends", "share_buybacks"):
             self.inputs = deepcopy(self.data["decision_inputs"])
             del self.inputs["facts"][key]
             chief = self.chief()
@@ -103,7 +103,7 @@ class DirectionTests(unittest.TestCase):
                 self.assertEqual(chief["trade_offs"][0], {"code": "uses_above_cash_flow", "amount": None, "collection_days": None})
         self.inputs = None
         chief = self.chief()
-        self.assertEqual(len(chief["allocation"]["missing"]), 5)
+        self.assertEqual(len(chief["allocation"]["missing"]), 6)
         self.assertIsNone(chief["trade_offs"][1]["amount"])
 
     def test_partial_uses_are_not_shown_as_a_total(self):
@@ -120,13 +120,20 @@ class DirectionTests(unittest.TestCase):
         self.assertEqual(chief["trade_offs"][2], {"code": "modelled_stress", "amount": None, "collection_days": None})
         self.assertIsNone(chief["cash_after_stress"])
 
+    def test_every_use_of_cash_reaches_the_result(self):
+        for key in ("capital_expenditure", "acquisitions", "equity_investments", "dividends", "share_buybacks"):
+            self.inputs = deepcopy(self.data["decision_inputs"])
+            self.inputs["facts"][key]["value"] = 1000
+            with self.subTest(key=key):
+                self.assertLess(float(self.chief()["allocation"]["left_after_uses"]), -900)
+
     def test_payout_share_needs_a_positive_free_cash_flow(self):
         for flow in (12, 3, "-4"):
             self.inputs["facts"]["operating_cash_flow"]["value"] = flow
             self.assertIsNone(self.chief()["allocation"]["returns_share_of_free_cash_flow_pct"])
 
     def test_uses_of_cash_cannot_be_negative(self):
-        for key in ("capital_expenditure", "dividends", "share_buybacks", "acquisitions"):
+        for key in ("capital_expenditure", "acquisitions", "equity_investments", "dividends", "share_buybacks"):
             self.inputs = deepcopy(self.data["decision_inputs"])
             self.inputs["facts"][key]["value"] = "-1"
             with self.subTest(key=key), self.assertRaises(ValueError):

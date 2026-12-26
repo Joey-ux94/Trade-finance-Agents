@@ -37,7 +37,7 @@ These two views are mandatory in every cockpit and committee deck. A senior read
 
 **CEO and General Manager.** State:
 
-1. Whether operating cash flow paid for investment, dividends, buybacks and acquisitions, and what is left. If one amount is missing, name it and give no verdict.
+1. Whether operating cash flow paid for investment, acquisitions, stakes in other companies, dividends and buybacks, and what is left before debt and leases. If one amount is missing, name it and give no verdict.
 2. What one day of collection, stock and payment is worth, and who can act. Longer supplier terms move the need to suppliers and must respect legal limits.
 3. Two to four trade-offs. For each one, give the internal option, the other option, the amount, its size in collection days and the fact that would change the decision. Collection days are a yardstick, not a target.
 4. How much cash remains after the modelled stress, less any blocked cash.

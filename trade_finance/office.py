@@ -266,11 +266,11 @@ def _decision_slides(result, labels):
         {"operating_cash_flow": "le flux d’exploitation", **_USES}[k].lower() for k in split["missing"]) + "."
         if left is None else
         "Les emplois dépassent le flux d’exploitation. Choisir quel emploi ralentir, ou accepter de puiser dans la trésorerie."
-        if Decimal(left) < 0 else "Le flux couvre tous les emplois. Décider de l’usage du reste.")
+        if Decimal(left) < 0 else "Le flux couvre ces emplois, avant dette et loyers. Décider de l’usage du reste.")
     slide(6, "Où mettre la trésorerie", f"Un jour gagné chez les clients : {_show(speed['dso'])}. Un jour de stock en moins : {_show(speed['dio'])}.",
           [("Emploi du flux", "Montant", "Référence", "Question", "Qui décide"),
            ("Flux d’exploitation", *paid("operating_cash_flow"), "Durable", "Finance"),
-           ("Investir et acquérir", *paid("capital_expenditure", "acquisitions"), "Rendement", "CEO"),
+           ("Investir et acquérir", *paid("capital_expenditure", "acquisitions", "equity_investments"), "Rendement", "CEO"),
            ("Actionnaires", *paid("dividends", "share_buybacks"), "Maintien", "Conseil"),
            ("Reste après emplois", _show(left), "Calcul", "Usage", "DG")],
           verdict, "Un gain de délai ne se produit qu’une fois. Vérifier les fonds bloqués avant de décider.")

@@ -224,8 +224,8 @@ def _files(result):
       {''.join(cards)}</article>"""
 
 
-_USES = {"capital_expenditure": "Investissements", "dividends": "Dividendes", "share_buybacks": "Rachats d’actions",
-         "acquisitions": "Acquisitions"}
+_USES = {"capital_expenditure": "Investissements", "acquisitions": "Acquisitions",
+         "equity_investments": "Prises de participation", "dividends": "Dividendes", "share_buybacks": "Rachats d’actions"}
 _LEVERS = {"dso": ("Un jour gagné chez les clients", "Direction commerciale et finance"),
            "dio": ("Un jour de stock en moins", "Opérations"),
            "dpo": ("Un jour de plus chez les fournisseurs", "Achats, dans la limite des délais légaux")}
@@ -251,7 +251,7 @@ def _verdicts(result, money):
     elif Decimal(split["left_after_uses"]) < 0:
         cash = f'Les emplois dépassent le flux d’exploitation de {money(split["left_after_uses"].lstrip("-"))}.'
     else:
-        cash = f'Il reste {money(split["left_after_uses"])} après investissements, actionnaires et acquisitions.'
+        cash = f'Il reste {money(split["left_after_uses"])} après ces emplois, avant dette et loyers.'
     return team, cash
 
 
@@ -292,7 +292,7 @@ def _direction(result, money, refs):
         return ("Non documenté", "À obtenir") if not row else (money(row["value"]), f'[{row["source_id"]}, p. {row["page"]}]')
 
     uses = [("Flux d’exploitation", *cited("operating_cash_flow")), *((label, *cited(key)) for key, label in _USES.items()),
-            ("Reste après emplois", money(split["left_after_uses"], True), "Calculé " + ids)]
+            ("Reste, avant dette et loyers", money(split["left_after_uses"], True), "Calculé " + ids)]
     share = split["returns_share_of_free_cash_flow_pct"]
     payout = (f'<p>Les actionnaires reçoivent {_number(share, "%")} du flux restant après investissements.{refs}</p>'
               if share is not None else "")

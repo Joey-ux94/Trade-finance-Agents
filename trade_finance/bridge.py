@@ -8,7 +8,7 @@ from .treasury import calculate_working_capital
 
 _SIGNED = ("operating_cash_flow", "reported_wc_cash_effect")
 # Cash uses are positive amounts paid during the period.
-_USES = ("capital_expenditure", "dividends", "share_buybacks", "acquisitions")
+_USES = ("capital_expenditure", "acquisitions", "equity_investments", "dividends", "share_buybacks")
 _FACTS = (*_SIGNED, "cash_equivalents", "debt_due_one_year", "committed_undrawn", *_USES)
 _MATCH = ("entity_id", "scope", "currency", "unit", "period_start", "period_end")
 
