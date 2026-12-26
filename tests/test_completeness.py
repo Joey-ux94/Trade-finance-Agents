@@ -14,9 +14,9 @@ from trade_finance.completeness import check_exports
 
 ROOT = Path(__file__).resolve().parents[1]
 CANARY = "CONFIDENTIAL-CANARY"
-SCREEN = ["Délai client publié", "64 jours", "Dette de 32,4 Md$ fin octobre 2026. [S2, Note 9]", "−6,4 pt", "SoftBank (≈ 12 %)"]
-PDF = "Délai client\npublié 64 jours Dette de 32,4 Md$ fin octobre\n2026. [S2] −6,4 pt SoftBank (≈ 12 %)"
-JSON = '{"label":"Délai client publié","display":"64 jours","text":"Dette de 32,4 Md$ fin octobre 2026.","change":-6.4,"holder":"SoftBank","share":12}'
+SCREEN = ["Délai client publié", "64 jours", "Dette de 32,4 Md$ fin octobre 2025. [S2, Note 9]", "−6,4 pt", "Sirius (≈ 12 %)"]
+PDF = "Délai client\npublié 64 jours Dette de 32,4 Md$ fin octobre\n2025. [S2] −6,4 pt Sirius (≈ 12 %)"
+JSON = '{"label":"Délai client publié","display":"64 jours","text":"Dette de 32,4 Md$ fin octobre 2025.","change":-6.4,"holder":"Sirius","share":12}'
 
 
 def missing(screen=SCREEN, labels=(), **exports):
