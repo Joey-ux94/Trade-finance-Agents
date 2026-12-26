@@ -43,7 +43,7 @@ Default order for initial creation. Resolve the target, reporting perimeter, cou
 6. `03_OSINT_DISCOVERY_WARNING_AGENT.md` — weak signals.
 7. `22_EXPOSURE_NETWORK_AGENT.md` — stakes, guarantees and links with partners, when disclosed.
 8. `05_TRADE_FINANCE_OPPORTUNITY_AGENT.md` — angles.
-9. `04_COMPLIANCE_PRE_SCREENING_AGENT.md` — public-source pre-screen.
+9. `04_COMPLIANCE_PRE_SCREENING_AGENT.md` — public-source pre-screen. Then repeat the company profile check of 22, step 6, with the alerts found, so that no link to a flagged company remains.
 10. `07_CONSOLIDATED_DATA_MODEL_SCHEMA.md` — reconcile the core review.
 11. When requested, apply the V4 assessment below and merge any additional holds before freezing the snapshot.
 12. `06B_EXECUTIVE_BRIEF_AGENT.md` — human-readable Markdown brief.

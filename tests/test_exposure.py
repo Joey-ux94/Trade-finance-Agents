@@ -24,6 +24,21 @@ EXAMPLE = json.loads((ROOT / "examples/exposure.json").read_text(encoding="utf-8
 IMPACT = json.loads((ROOT / "examples/exposure-impact.json").read_text(encoding="utf-8"))
 PROFILES = json.loads((ROOT / "examples/exposure-profiles.json").read_text(encoding="utf-8"))
 CANARY = "CONFIDENTIAL-CANARY"
+# The tool and the export contract must give the same verdict on each address.
+BAD_URLS = (
+    "http://polaris.example/", "javascript:alert(1)", "//polaris.example", "https://", "https://polaris",
+    "https://user@polaris.example/", "https://polaris.example:8443/", "https://polaris.example/?id=" + CANARY,
+    "https://polaris.example/#x", "https://polaris.example/%2e%2e", "https://polaris.example/a/../b",
+    "https://polaris.example/a//b", "https://xn--polris-cua.example/", "https://p\u043elaris.example/",
+    "https://polaris.example/\u202egpj", "https://polaris.example/ ", "https://polaris.example/\n",
+    "https://127.0.0.1/", "https://[::1]/", "https://2130706433/", "https://localhost/", "https://intranet.local/",
+    "https://polaris.example\\@evil.example/", "https://polaris.example/\"onclick=x", "https://-a.example/",
+    "https://bit.ly/abc", "https://www.t.co/abc", "HTTPS://polaris.example/", "https://polaris.example/" + "a" * 300,
+    "https://polaris..example/", None, 3, ["https://polaris.example/"],
+    "https://sub.localhost/", "https://bit.ly", "https://www.bit.ly/x", "https://polaris.example/..", "https://polaris.example/./a",
+    "https://a.b", "https://polaris-.example/", "https://a.xn--p1ai/")
+GOOD_URLS = ("https://polaris.example", "https://www.polaris.example/fr/index.html", "https://a-b.com.cn/x_y/",
+             "https://group.brand/en", "https://bit.ly.example/", "https://local.example/", "https://polaris.example/a..b/.well-known")
 
 
 class Case(unittest.TestCase):
@@ -333,22 +348,34 @@ class Profiles(Case):
 
     def test_unsafe_addresses_are_refused(self):
         site = self.one("Polaris Outillage")["website"]
-        for url in ("http://polaris.example/", "javascript:alert(1)", "//polaris.example", "https://", "https://polaris",
-                    "https://user@polaris.example/", "https://polaris.example:8443/", "https://polaris.example/?id=" + CANARY,
-                    "https://polaris.example/#x", "https://polaris.example/%2e%2e", "https://polaris.example/a/../b",
-                    "https://polaris.example/a//b", "https://xn--polris-cua.example/", "https://p\u043elaris.example/",
-                    "https://polaris.example/\u202egpj", "https://polaris.example/ ", "https://polaris.example/\n",
-                    "https://127.0.0.1/", "https://[::1]/", "https://2130706433/", "https://localhost/", "https://intranet.local/",
-                    "https://polaris.example\\@evil.example/", "https://polaris.example/\"onclick=x", "https://-a.example/",
-                    "https://bit.ly/abc", "https://www.t.co/abc", "HTTPS://polaris.example/", "https://polaris.example/" + "a" * 300,
-                    "https://polaris..example/", None, 3, ["https://polaris.example/"]):
+        for url in BAD_URLS:
             site["url"] = url
             with self.subTest(url=ascii(url)):
                 self.bad()
-        for url in ("https://polaris.example", "https://www.polaris.example/fr/index.html", "https://a-b.com.cn/x_y/"):
+        for url in GOOD_URLS:
             site["url"] = url
             with self.subTest(url=url):
                 review_profiles(self.profiles)
+
+    def test_export_contract_gives_the_same_verdict_as_the_tool(self):
+        schema = json.loads((ROOT / "schemas/cockpit-export.schema.json").read_text(encoding="utf-8"))
+        rule = schema["properties"]["company_profiles"]["items"]["properties"]["website_url"]["anyOf"][0]
+        for url in BAD_URLS:
+            with self.subTest(url=ascii(url)):
+                self.assertFalse(isinstance(url, str) and len(url) <= rule["maxLength"] and re.search(rule["pattern"], url))
+        for url in GOOD_URLS:
+            with self.subTest(url=url):
+                self.assertRegex(url, rule["pattern"])
+
+    def test_profiles_are_checked_again_after_the_compliance_screening(self):
+        order = (ROOT / "prompts/00_MASTER_ORCHESTRATOR.md").read_text(encoding="utf-8")
+        screen = order.index("9. `04_COMPLIANCE_PRE_SCREENING_AGENT.md`")
+        self.assertIn("repeat the company profile check of 22", order[screen:order.index("\n", screen)])
+        self.assertIn("run the check twice", (ROOT / "prompts/22_EXPOSURE_NETWORK_AGENT.md").read_text(encoding="utf-8"))
+        # A link accepted before the screening is refused once 04 has flagged the company.
+        self.assertIs(review_profiles(self.profiles)["complete"], True)
+        self.profiles["flagged_companies"].append("Nordlys Énergie")
+        self.bad("flagged")
 
     def test_flagged_company_gets_no_link(self):
         self.profiles["flagged_companies"].append("Polaris Outillage")

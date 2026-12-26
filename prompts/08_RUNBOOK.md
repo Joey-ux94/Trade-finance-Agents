@@ -15,7 +15,7 @@ Use the prompts in this order:
 5. `03_OSINT_DISCOVERY_WARNING_AGENT.md`
 6. `22_EXPOSURE_NETWORK_AGENT.md` (when stakes, guarantees or partner financing are disclosed, with a role and an official site for each company)
 7. `05_TRADE_FINANCE_OPPORTUNITY_AGENT.md`
-8. `04_COMPLIANCE_PRE_SCREENING_AGENT.md`
+8. `04_COMPLIANCE_PRE_SCREENING_AGENT.md` (then repeat the company profile check of 22 with the alerts found)
 9. `07_CONSOLIDATED_DATA_MODEL_SCHEMA.md`
 10. Optional V4 assessment with 15–19, then reconcile under 07.
 11. `06B_EXECUTIVE_BRIEF_AGENT.md`
