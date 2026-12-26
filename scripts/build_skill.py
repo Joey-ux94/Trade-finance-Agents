@@ -19,12 +19,13 @@ PROMPTS = (
     "14_REPOSITORY_MANAGER_AGENT", "15_FINANCIAL_OPPORTUNITY_SIZING",
     "16_WORKING_CAPITAL_SIMULATOR", "17_PEER_BENCHMARK", "18_LEGAL_CONTRACT_REVIEW",
     "19_RED_TEAM_REVIEW", "20_EXECUTIVE_EXPORT", "21_FINANCIAL_DATA_CONNECTOR",
+    "22_EXPOSURE_NETWORK_AGENT",
 )
 FILES = (
     "SKILL.md", "NOTICE.md", "INTEGRATION.md", "requirements.txt",
-    *(f"examples/{name}.json" for name in ("review", "scenarios", "peers", "controls")),
+    *(f"examples/{name}.json" for name in ("review", "scenarios", "peers", "controls", "exposure", "exposure-impact")),
     *(f"prompts/{name}.md" for name in PROMPTS),
-    *(f"schemas/{name}" for name in SCHEMAS),
+    *(f"schemas/{name}" for name in SCHEMAS), "schemas/cockpit-export.schema.json",
 )
 
 
@@ -43,7 +44,7 @@ def inline(name):
 
 def standalone():
     # External dependencies apply only to the schema-based review script.
-    parts = [inline("intake"), inline("treasury"), "SCHEMAS = {"]
+    parts = [inline("intake"), inline("amounts"), inline("treasury"), "SCHEMAS = {"]
     for name in SCHEMAS:
         schema = read("schemas/" + name)
         json.loads(schema)
@@ -95,8 +96,12 @@ def tool(module, function):
     if module == "challenge":
         parts.extend(["from collections import defaultdict\nfrom datetime import datetime, timezone",
                       decision_helpers()])
-    else:
-        parts.append(inline("treasury"))
+    elif module == "completeness":
+        parts.append(inline("citations"))
+    elif module != "citations":
+        parts.append(inline("amounts"))
+        if not module.startswith("exposure"):
+            parts.append(inline("treasury"))
     parts.extend([
         inline(module),
         "INPUT_LIMIT = SEC_BYTES" if module == "connector" else "INPUT_LIMIT = MAX_BYTES",
@@ -113,6 +118,10 @@ def build(output):
     files["scripts/benchmark.py"] = tool("peers", "benchmark")
     files["scripts/challenge.py"] = tool("challenge", "challenge")
     files["scripts/companyfacts.py"] = tool("connector", "from_companyfacts")
+    files["scripts/check_sources.py"] = tool("citations", "check_sources")
+    files["scripts/check_exports.py"] = tool("completeness", "check_exports")
+    files["scripts/exposure.py"] = tool("exposure", "map_exposures")
+    files["scripts/exposure_impact.py"] = tool("exposure_impact", "review_impacts")
     if len(files) > 100 or sum(len(s.encode("utf-8")) for s in files.values()) > 5_000_000:
         raise ValueError("package exceeds Agensi agent upload limits")
     output.parent.mkdir(exist_ok=True, parents=True)

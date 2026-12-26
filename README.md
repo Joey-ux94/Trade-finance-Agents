@@ -116,6 +116,7 @@ prompts/
   19_RED_TEAM_REVIEW.md
   20_EXECUTIVE_EXPORT.md
   21_FINANCIAL_DATA_CONNECTOR.md
+  22_EXPOSURE_NETWORK_AGENT.md
 SKILL.md
 trade_finance/       Offline reviews, analytics, controls and rendering
 templates/           Native Office templates for the checkout

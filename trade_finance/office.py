@@ -154,6 +154,11 @@ def _fill_sheet(xml, values):
             cache = cell.find(_SHEET + "v")
             if cache is not None and cell.find(_SHEET + "f") is not None:
                 cell.remove(cache)
+    # Set at export so that the approved template bytes stay unchanged.
+    ET.SubElement(sheet.find(_SHEET + "sheetPr"), _SHEET + "pageSetUpPr", {"fitToPage": "1"})
+    margins = list(sheet).index(sheet.find(_SHEET + "pageMargins"))
+    sheet.insert(margins + 1, ET.Element(_SHEET + "pageSetup", {
+        "paperSize": "9", "orientation": "portrait", "fitToWidth": "1", "fitToHeight": "1"}))
     return ET.tostring(sheet, encoding="utf-8", xml_declaration=True)
 
 

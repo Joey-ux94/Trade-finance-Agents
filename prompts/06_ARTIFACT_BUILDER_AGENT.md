@@ -60,6 +60,7 @@ Convert ingested snake_case keys using the mappings in 07. Preserve the reconcil
 13. Inference Register
 14. Banker Action Plan
 15. Compliance Pre-Screening
+16. Exposure Network, when Agent `22_EXPOSURE_NETWORK_AGENT.md` ran
 
 ## 5. UX requirements
 
@@ -96,11 +97,53 @@ The artifact is read by non-technical senior users. Apply all of the following:
 9. **Executive Dashboard = answers, not data**: the dashboard shows at most 8 cards, each answering a banker question (top opportunity, top risk, working-capital pressure, data reliability, …) with a one-line plain-language takeaway, not raw metrics.
 10. **UI language**: labels, intros and takeaways in the user's requested language; canonical status values stay in English with translated tooltips when the UI language is not English.
 
+### Exposure network
+
+Draw the investor in the centre and one node per partner. Show holding companies as squares and other companies as circles, with ownership lines in a separate colour. Size nodes by known exposure. Use solid, dashed and dotted lines exactly as Agent 22 defines them. Mark a node without any known amount with `?`. Show coverage above the network and the gap table below it, with the question and owner for each gap. Let the user select a node, read its sources run the extreme cases and read the trade finance impact by area. Repeat the same data in an accessible table. Use initials, never logos.
+
+Place holding companies inside the participations view, with a chain that shows who received the money, who will issue the shares and who controls the group. Carry the result into the other views: a short summary on the overview, one line per opportunity, connected groups in the risk and compliance views, and gaps in the data view. List partner needs in a separate, unscored group under the opportunities.
+
+### Print and export
+
+Offer four one-click actions on every view and show the file format on each button:
+
+| Action | Format | Use |
+|---|---|---|
+| Print | PDF, A4, black on white, opens the print window | Paper file |
+| Download | PDF, A4, text that can be searched, clickable sources | Sharing inside the bank |
+| Integrate | JSON that follows `schemas/cockpit-export.schema.json` | API, CRM, database, automation. Recommended for any tool |
+| Spreadsheet | CSV, UTF-8 with BOM, `;` separator and decimal comma for a French Excel, one fact per row | Excel, Power BI |
+
+- Build all formats from the same data, so that they can never disagree with the screen.
+- Export every fact from every view into every file: tables, notes, caveats, missing data, sources and the text behind each selectable node. A chart becomes a table or bars with its values. Export the settings and the scenario shown on screen.
+- Before delivery, collect the text of every view, including each selected node, and extract the text of every file. Run `scripts/check_exports.py` on them. Only buttons and section titles may be listed as `interface_labels`. Fix every other gap. Without a runner, compare view by view and state that the check did not run.
+- Carry the compliance hold in every file: header on each PDF page, `diffusion` block in JSON, one column on each CSV row.
+- Keep missing values as `null` in JSON and empty in CSV, never zero.
+- Neutralise spreadsheet formulas: prefix any text cell that starts with `=`, `+`, `-` or `@` with an apostrophe.
+- Link only to `https://` addresses in the PDF. Add no script to the file.
+- Some hosts block printing or downloads. Use the host's own download function when it exists, and tell the user plainly when a file cannot be saved.
+
+### Page security
+
+Ship one self-contained file. Load no remote font, script or image. Set a content security policy, add `rel="noopener noreferrer"` to links, escape every supplied string and check any restored state before using it.
+
+### Interaction checks
+
+Test at 390, 720 and 1280 pixels: no horizontal page scroll, no overlapping labels, 44-pixel targets, full keyboard use and visible focus. Keep the compliance hold visible on every view.
+
+### Source references — mandatory
+
+- Place the source ID next to every figure with a unit, such as `EUR 81.0bn [S2, Note 7]`. This covers cards, charts, tables and calculated values. For a calculation, cite its inputs. For a chart, cite the source of each point in its caption.
+- In the Source Library list every source used, including each one beyond the supplied report. Show its ID, exact registered title, publisher or origin, date and use. State which entry is the supplied report. Another filing by the same company is not an independent third party.
+- Never cite an unregistered source or list one that no content uses. If a figure has no source, remove it or show the gap. Never invent a reference to complete the list.
+
 ## 6. Visual language
 
 Use a professional transaction-banking aesthetic:
 
-- sober colours;
+- one dark, dense theme by default: near-black ground, raised panels, light text, one warm accent, blue for facts, red for amounts payable, teal for liquidity. Offer a light theme on request;
+- large key figures with their change, and one interactive chart on the opening view;
+- one view per topic in a side menu, which moves to the top on narrow screens;
 - compact cards;
 - readable tables;
 - clear hierarchy;

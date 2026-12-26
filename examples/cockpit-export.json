@@ -1,0 +1,292 @@
+{
+ "schema_version": "1.1",
+ "document": "trade_finance_cockpit",
+ "cockpit_version": 1,
+ "as_of_date": "2026-03-31",
+ "language": "fr",
+ "company": {
+  "name": "Ateliers Boréal (fictif)"
+ },
+ "diffusion": {
+  "status": "hold",
+  "client_ready": false,
+  "external_action_authorized": false,
+  "reason": "Contrôle d'export en attente.",
+  "source_ids": [
+   "S1"
+  ],
+  "disclaimer": "This is a public-source pre-screening only, not a formal compliance clearance."
+ },
+ "metrics": [
+  {
+   "metric_id": "liquidity",
+   "label": "Liquidités",
+   "period_end": "2025-12-31",
+   "value": 40,
+   "unit": "EUR_millions",
+   "source_ids": [
+    "S1"
+   ]
+  }
+ ],
+ "opportunities": [
+  {
+   "opportunity_id": "O1",
+   "name": "Financement de créances",
+   "relevance_out_of_5": 3,
+   "confidence": "Medium",
+   "priority": "B",
+   "disposition": "hold",
+   "client_ready": false,
+   "summary": "Créances en hausse.",
+   "notes": [
+    {
+     "title": "À obtenir",
+     "text": "Balance âgée."
+    }
+   ],
+   "source_ids": [
+    "S1"
+   ],
+   "relevance_label": "modérée"
+  }
+ ],
+ "partner_needs": [
+  {
+   "partner_id": "nordlys",
+   "name": "Nordlys Énergie",
+   "need": "Lettres de crédit pour ses importations.",
+   "scored": false,
+   "separate_review_required": true,
+   "client_ready": false,
+   "notes": [],
+   "source_ids": [
+    "T2"
+   ]
+  }
+ ],
+ "entities": [
+  {
+   "entity_id": "nordlys",
+   "name": "Nordlys Énergie",
+   "role": "partner",
+   "evidence_status": "conditional",
+   "investor_stake_percent": 0,
+   "stake_qualifier": "exact",
+   "value_at_stake": 4,
+   "maximum_commitment": 55,
+   "unit": "EUR_millions",
+   "description": "Actions remises à l'introduction en bourse.",
+   "commitment_detail": "Garantie conditionnelle.",
+   "trade_finance_effect": "Besoin d'un partenaire.",
+   "source_ids": [
+    "S1",
+    "T2"
+   ],
+   "stake_display": "0 % aujourd'hui",
+   "status_label": "Droit conditionnel",
+   "holds": null
+  },
+  {
+   "entity_id": "sirius",
+   "name": "Sirius Holding",
+   "role": "holding_or_shareholder",
+   "evidence_status": "not_held",
+   "investor_stake_percent": null,
+   "stake_qualifier": null,
+   "value_at_stake": null,
+   "maximum_commitment": null,
+   "unit": "EUR_millions",
+   "description": "Contrôle Nordlys Énergie.",
+   "commitment_detail": null,
+   "trade_finance_effect": "Limite de groupe à additionner.",
+   "source_ids": [
+    "T2"
+   ],
+   "stake_display": null,
+   "status_label": "Holding",
+   "holds": "62 % de Nordlys Énergie"
+  }
+ ],
+ "links": [
+  {
+   "from_id": "sirius",
+   "to_id": "nordlys",
+   "kind": "ownership",
+   "percent": 62,
+   "percent_qualifier": "exact",
+   "control": true,
+   "source_ids": [
+    "T2"
+   ]
+  }
+ ],
+ "trade_finance_impacts": [
+  {
+   "area": "Limite de groupe",
+   "effect": "limits",
+   "reason": "Deux partenaires sous le même contrôle.",
+   "question": "Quelle limite de groupe ?",
+   "source_ids": [
+    "T2"
+   ],
+   "effect_label": "Frein"
+  }
+ ],
+ "scenario": null,
+ "risks": [],
+ "missing_data": [
+  {
+   "item": "Part finale dans Nordlys Énergie",
+   "next_step": "Prospectus définitif.",
+   "owner": "Analyste"
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "S1",
+   "title": "Comptes consolidés fictifs 2025",
+   "url": "https://example.com/s1",
+   "origin": "Rapport fourni",
+   "date": "31 décembre 2025",
+   "used_for": "Liquidités"
+  },
+  {
+   "source_id": "T2",
+   "title": "Prospectus fictif de Nordlys Énergie",
+   "url": "https://example.com/t2",
+   "origin": "Tiers",
+   "date": "15 mars 2026",
+   "used_for": "Chaîne de détention"
+  }
+ ],
+ "headlines": [
+  {
+   "view": "ensemble",
+   "text": "La trésorerie couvre les engagements en vigueur"
+  }
+ ],
+ "key_figures": [
+  {
+   "label": "Liquidités",
+   "display": "40 M€",
+   "detail": "Fin 2025",
+   "source_ids": [
+    "S1"
+   ]
+  }
+ ],
+ "key_points": [
+  {
+   "text": "Le groupe vend des machines-outils.",
+   "source_ids": [
+    "S1"
+   ]
+  }
+ ],
+ "actions_to_unblock": [
+  {
+   "owner": "Conformité",
+   "action": "Avis sur le contrôle d'export."
+  }
+ ],
+ "treasury": [
+  {
+   "indicator": "Délai client",
+   "value": 54.8,
+   "display": "54,8 jours",
+   "evidence_status": "Calculé",
+   "reading": "Sur l'exercice 2025.",
+   "source_ids": [
+    "S1"
+   ]
+  }
+ ],
+ "treasury_simulation": null,
+ "activity": {
+  "sales_by_customer_location": [
+   {
+    "location": "France",
+    "share_percent": 60,
+    "change_points": -2.5,
+    "source_ids": [
+     "S1"
+    ]
+   }
+  ],
+  "facts": [
+   {
+    "text": "Deux usines en France.",
+    "source_ids": [
+     "S1"
+    ]
+   }
+  ],
+  "supply_chain": []
+ },
+ "compliance": {
+  "checks_label": "Contrôles du 31 mars 2026",
+  "official_findings": [],
+  "checks": [
+   {
+    "check": "Listes européennes",
+    "result": "Not performed",
+    "source_ids": []
+   }
+  ]
+ },
+ "ownership_table": [
+  {
+   "holder": "Sirius Holding",
+   "company": "Nordlys Énergie",
+   "share_percent": 62,
+   "share_display": "62 %",
+   "control": true,
+   "evidence": "Déclaré",
+   "source_ids": [
+    "T2"
+   ]
+  }
+ ],
+ "ownership_chain": [
+  {
+   "level": "Sirius Holding",
+   "role": "Société mère de Nordlys Énergie.",
+   "investor_involvement": null,
+   "source_ids": [
+    "T2"
+   ]
+  }
+ ],
+ "ownership_notes": [],
+ "inferences": [
+  {
+   "text": "Les prépaiements ne sont pas tous garantis.",
+   "error_risk": "Risque d'erreur élevé"
+  }
+ ],
+ "public_signals": [],
+ "view_notes": [
+  {
+   "view": "tresorerie",
+   "text": "Aucun terme de financement n'est public.",
+   "source_ids": []
+  }
+ ],
+ "reading_guide": [
+  {
+   "text": "Hold : suspendu."
+  }
+ ],
+ "scenarios": [
+  {
+   "name": "Défaut de Nordlys Énergie",
+   "entity_ids": [
+    "nordlys"
+   ],
+   "maximum_commitments": 55,
+   "value_lost": 4,
+   "unit": "EUR_millions"
+  }
+ ]
+}

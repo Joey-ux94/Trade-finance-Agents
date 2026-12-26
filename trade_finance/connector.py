@@ -3,7 +3,7 @@
 import re
 from datetime import date, datetime, timedelta, timezone
 
-from .treasury import _amount, _format
+from .treasury import _amount, _format, calculate_working_capital
 
 _SEC_FLOWS = {
     "revenue": ("Revenues", "SalesRevenueNet", "RevenueFromContractWithCustomerExcludingAssessedTax"),
@@ -80,6 +80,32 @@ def _sec_period(rows, filed):
                                 for row in rows.get("Assets", [])):
         raise ValueError("inconsistent SEC reporting period")
     return start, end
+
+
+def _confirmations(record, evidence):
+    """Turn withheld balances into questions. Previews never enter the record."""
+    items = []
+    for name in _SEC_REVIEW:
+        held = [e for e in evidence if e["field"].startswith(name) and not e["applied"]]
+        if not held:
+            continue
+        amounts = {side: {e["value"] for e in held if e["field"] == f"{name}_{side}"} for side in ("open", "close")}
+        complete = all(len(values) == 1 for values in amounts.values())
+        item = {
+            "field": name, "applied": False,
+            "concepts": sorted({e["concept"] for e in held}), "locators": [e["locator"] for e in held],
+            **{side: next(iter(values)) if len(values) == 1 else None for side, values in amounts.items()},
+            "question": "Does the filing note confirm that this balance contains trade items only? "
+                        "If not, use the trade-only amounts from the note.",
+        }
+        if name == "trade_receivables":
+            preview = None
+            if complete:
+                trial = {**record, **{f"{name}_{side}": item[side] for side in amounts}}
+                preview = calculate_working_capital(trial)["dso_days"]
+            item["indicative_dso_days"] = preview
+        items.append(item)
+    return items
 
 
 def from_companyfacts(companyfacts, as_of_date, *, accession=None, collection_date=None):
@@ -164,5 +190,6 @@ def from_companyfacts(companyfacts, as_of_date, *, accession=None, collection_da
     return {
         "as_of_date": as_of_date, "source_registry": [source], "working_capital": [record],
         "filing_url": f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accn.replace('-', '')}/{accn}-index.htm",
-        "evidence": evidence, "warnings": warnings, "requires_review": True,
+        "evidence": evidence, "confirmations": _confirmations(record, evidence),
+        "warnings": warnings, "requires_review": True,
     }

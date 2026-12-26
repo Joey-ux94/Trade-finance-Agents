@@ -31,6 +31,12 @@ Prepare an internal decision brief and an interactive cockpit from public docume
 5. Without an available runner, apply the same rules manually, state that automated checks did not run and flag calculations for verification. If the projection is invalid or disputed, deliver only the supported analysis and gaps, withholding affected metrics and recommendations.
 6. If the request involves financing terms, scenarios, peers, contract checks or management reporting, apply the V4 steps below before drafting. A later hold always wins. Deliver the brief from 06B first and the React/TypeScript cockpit from 06 second. If no artifact renderer exists, provide the code as a file or fenced block and make the brief independently usable. For brief-only requests return the brief alone. For JSON-only requests return the model alone. Do not claim execution or storage without verification.
 
+7. Before delivery run `scripts/check_sources.py` on the finished brief and on the visible text of the cockpit, one block per line. In a checkout it is `trade_finance/citations.py`. When the cockpit offers files, also run `scripts/check_exports.py` on the text of every view and every file, and fix each lost fact. Every source beyond the supplied report must be listed and every figure with a unit must cite one. Fix each finding from the evidence, never by adding an unsupported reference. If it cannot run, check by hand and say so.
+
+## Map partner exposure
+
+When filings disclose equity stakes, guarantees, prepayments or customer financing, apply `prompts/22_EXPOSURE_NETWORK_AGENT.md` before 05 and run `scripts/exposure.py`. Search the listed places before recording a gap. Show each stake with its evidence status, never as a bare percentage. Trace the holding companies and who controls them. Then run `scripts/exposure_impact.py` to state what the map changes for each trade finance area. Keep cash calls and lost value separate. The map cannot change a decision.
+
 ## Extend a review with V4
 
 - When given a public SEC Company Facts export, use 21 and the packaged `scripts/companyfacts.py` before 01. Check the accession, period, units and concepts against the filing. Withhold ambiguous trade balances. No automated download is required.

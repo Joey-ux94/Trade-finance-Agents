@@ -15,7 +15,7 @@ Use `trade_finance.connector.from_companyfacts(companyfacts, as_of_date, accessi
 
 ## Output and handoff
 
-Retain `filing_url`, `evidence` (concept, period, locator, USD amount and application flag), `warnings` and `requires_review`. The latter is always true. Reconcile scale, consolidated perimeter, accounting policies and restatements to the primary filing. Verify the revenue and cost mix. Record the basis and locator for each approved adjustment. A held generic balance can only be replaced with a verified trade-only amount. Reuse the filing's `origin_id` for all derivative references.
+Retain `filing_url`, `evidence` (concept, period, locator, USD amount and application flag), `warnings` and `requires_review`. The latter is always true. Reconcile scale, consolidated perimeter, accounting policies and restatements to the primary filing. Verify the revenue and cost mix. Record the basis and locator for each approved adjustment. A held generic balance can only be replaced with a verified trade-only amount. Present each entry in `confirmations` to the user as one plain question with its locator. Label `indicative_dso_days` as an unverified preview and keep it out of the core model, scores and client material. Reuse the filing's `origin_id` for all derivative references.
 
 Pass the reviewed `source_registry` and `working_capital` arrays to Agent 01. Retain a freshness label of `Not assessed` until verified. In the absence of an execution tool, perform a manual extraction with source locators and disclose this limitation. This adapter neither checks sanctions nor establishes a financing need.
 

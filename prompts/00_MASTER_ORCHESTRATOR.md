@@ -41,14 +41,15 @@ Default order for initial creation. Resolve the target, reporting perimeter, cou
 4. `01_DATA_PRODUCER_AGENT.md` — facts. For a supported public SEC Company Facts export, optionally stage inputs with `21_FINANCIAL_DATA_CONNECTOR.md` and reconcile them to the filing before ingestion.
 5. `02_MARKET_RESEARCH_AGENT.md` — sector context.
 6. `03_OSINT_DISCOVERY_WARNING_AGENT.md` — weak signals.
-7. `05_TRADE_FINANCE_OPPORTUNITY_AGENT.md` — angles.
-8. `04_COMPLIANCE_PRE_SCREENING_AGENT.md` — public-source pre-screen.
-9. `07_CONSOLIDATED_DATA_MODEL_SCHEMA.md` — reconcile the core review.
-10. When requested, apply the V4 assessment below and merge any additional holds before freezing the snapshot.
-11. `06B_EXECUTIVE_BRIEF_AGENT.md` — human-readable Markdown brief.
-12. `06_ARTIFACT_BUILDER_AGENT.md` — artifact from the same model.
-13. `20_EXECUTIVE_EXPORT.md` — requested internal exports only.
-14. `14_REPOSITORY_MANAGER_AGENT.md` — versioning plan.
+7. `22_EXPOSURE_NETWORK_AGENT.md` — stakes, guarantees and links with partners, when disclosed.
+8. `05_TRADE_FINANCE_OPPORTUNITY_AGENT.md` — angles.
+9. `04_COMPLIANCE_PRE_SCREENING_AGENT.md` — public-source pre-screen.
+10. `07_CONSOLIDATED_DATA_MODEL_SCHEMA.md` — reconcile the core review.
+11. When requested, apply the V4 assessment below and merge any additional holds before freezing the snapshot.
+12. `06B_EXECUTIVE_BRIEF_AGENT.md` — human-readable Markdown brief.
+13. `06_ARTIFACT_BUILDER_AGENT.md` — artifact from the same model.
+14. `20_EXECUTIVE_EXPORT.md` — requested internal exports only.
+15. `14_REPOSITORY_MANAGER_AGENT.md` — versioning plan.
 
 For on-demand updates: route through `10_UPDATE_ON_DEMAND_AGENT.md`.
 

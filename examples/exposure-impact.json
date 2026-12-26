@@ -1,0 +1,112 @@
+{
+ "entity_ids": [
+  "polaris",
+  "fjord",
+  "aurore",
+  "nordlys",
+  "brume",
+  "tiers",
+  "sirius",
+  "famille"
+ ],
+ "source_ids": [
+  "S1",
+  "S2",
+  "T1",
+  "T2",
+  "P1"
+ ],
+ "impacts": [
+  {
+   "area": "receivables",
+   "effect": "limits",
+   "entity_ids": [
+    "polaris"
+   ],
+   "basis": "inference",
+   "reason": "Une créance sur une société détenue et garantie cumule trois fois le même risque.",
+   "question": "Les créances sur les sociétés détenues sont-elles exclues des cessions ?",
+   "source_ids": [
+    "S1",
+    "S2"
+   ]
+  },
+  {
+   "area": "payables",
+   "effect": "none",
+   "entity_ids": [
+    "fjord"
+   ],
+   "basis": "inference",
+   "reason": "Aucun fournisseur du groupe ne figure parmi les engagements relevés.",
+   "question": "Fjord Capteurs fournit-il le groupe ?",
+   "source_ids": [
+    "S1"
+   ]
+  },
+  {
+   "area": "inventory",
+   "effect": "unknown",
+   "entity_ids": [],
+   "basis": "inference",
+   "reason": "Les documents ne disent pas si des stocks sont placés chez les partenaires.",
+   "question": "Des stocks sont-ils déposés chez un partenaire ?",
+   "source_ids": []
+  },
+  {
+   "area": "advance_guarantee",
+   "effect": "reinforces",
+   "entity_ids": [
+    "nordlys"
+   ],
+   "basis": "fact",
+   "reason": "Un prépaiement de 4 M€ est versé avant toute livraison.",
+   "question": "Une garantie bancaire couvre-t-elle ce prépaiement ?",
+   "source_ids": [
+    "T2"
+   ]
+  },
+  {
+   "area": "standby_guarantee",
+   "effect": "limits",
+   "entity_ids": [
+    "polaris",
+    "nordlys"
+   ],
+   "basis": "fact",
+   "reason": "Le groupe porte déjà 67 M€ de garanties.",
+   "question": "Quelles lignes bancaires ces garanties consomment-elles ?",
+   "source_ids": [
+    "S1"
+   ]
+  },
+  {
+   "area": "documentary_credit",
+   "effect": "partner_need",
+   "entity_ids": [
+    "nordlys"
+   ],
+   "basis": "inference",
+   "reason": "Nordlys Énergie importe ses équipements et peut avoir besoin de lettres de crédit.",
+   "question": "Qui finance les importations de Nordlys Énergie ?",
+   "source_ids": [
+    "T2"
+   ]
+  },
+  {
+   "area": "group_limit",
+   "effect": "limits",
+   "entity_ids": [
+    "sirius",
+    "nordlys",
+    "brume"
+   ],
+   "basis": "fact",
+   "reason": "Sirius Holding contrôle deux partenaires. Une banque doit les additionner.",
+   "question": "Quelle limite de groupe la banque applique-t-elle à Sirius Holding ?",
+   "source_ids": [
+    "T2"
+   ]
+  }
+ ]
+}

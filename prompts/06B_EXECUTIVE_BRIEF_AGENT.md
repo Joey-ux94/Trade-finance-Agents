@@ -32,7 +32,8 @@ Keep canonical status values (`Published`, `Filed`, `Inference`, `Not publicly d
 6. Short sentences. One idea per bullet. Maximum 3 lines per table cell.
 7. Use visual severity markers consistently: 🔴 critical / 🟠 watch / 🟢 under control — and only these three.
 8. Uncertainty must stay visible: inferred data is prefixed `(inference)`, missing data is stated as missing, never silently omitted.
-9. Target length: 2 to 4 pages of Markdown. Never more than 5.
+9. Every line with a figure carries its source ID, such as `[S1, p. 12]`. For a calculation, cite its inputs. If a figure has no source, remove it or state the gap. Never invent a reference.
+10. Target length: 2 to 4 pages of Markdown. Never more than 5.
 
 ## 4. Mandatory structure
 
@@ -81,6 +82,8 @@ Rules:
 - Direct exposure only if evidenced in the data model;
 - "What it changes for us" is the trade finance implication in one sentence.
 
+When Agent `22_EXPOSURE_NETWORK_AGENT.md` ran, add one line on the largest partner exposure, its trigger, the coverage percentage and the number of unknown amounts. Present cash calls and lost value separately.
+
 ### 4.5 Data quality — read this before using the cockpit
 
 Three headline indicators, each with a plain-language interpretation:
@@ -103,7 +106,15 @@ Only if OSINT items with `visibilityInCockpit = Show | Show with warning` exist.
 
 If no visible items remain, state only that there are no reportable items in the reviewed scope. When no search ran, report the missing check. Never surface hidden or discarded items.
 
-### 4.8 Legend
+### 4.8 Sources
+
+List every source used in the brief, including each one beyond the supplied report, one per line:
+
+`**[S2]** Exact registered title — publisher or origin, date, what it was used for`
+
+State which entry is the supplied report. Another filing by the same company is not an independent third party. Do not list a source that the brief never cites.
+
+### 4.9 Legend
 
 A closing block explaining every convention used above:
 
