@@ -112,7 +112,7 @@ If the user provides only a website and no annual report:
 
 ## Execution routing
 
-Return control to `00_MASTER_ORCHESTRATOR.md` after classification. Use its initial sequence or route through 10 (targeted) or 11 (quarterly). Never restart classification recursively. For both updates run the necessary specialists, then 04 and 07 before 06B and 06. For troubleshooting provide diagnosis only.
+Return control to `00_MASTER_ORCHESTRATOR.md` after classification. Use its initial sequence or route through 10 (targeted) or 11 (quarterly). Never restart classification recursively. For both updates run the necessary specialists, then 04 and 07 before 06B and 06. When the review has an exposure map, repeat the company profile check of 22 after 04. For troubleshooting provide diagnosis only.
 
 ### Optional V4 requests
 

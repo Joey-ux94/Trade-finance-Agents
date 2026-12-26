@@ -36,9 +36,11 @@ BAD_URLS = (
     "https://bit.ly/abc", "https://www.t.co/abc", "HTTPS://polaris.example/", "https://polaris.example/" + "a" * 300,
     "https://polaris..example/", None, 3, ["https://polaris.example/"],
     "https://sub.localhost/", "https://bit.ly", "https://www.bit.ly/x", "https://polaris.example/..", "https://polaris.example/./a",
-    "https://a.b", "https://polaris-.example/", "https://a.xn--p1ai/")
+    "https://a.b", "https://polaris-.example/", "https://a.xn--p1ai/",
+    "https://" + "a." * 124 + "groups/")
 GOOD_URLS = ("https://polaris.example", "https://www.polaris.example/fr/index.html", "https://a-b.com.cn/x_y/",
-             "https://group.brand/en", "https://bit.ly.example/", "https://local.example/", "https://polaris.example/a..b/.well-known")
+             "https://group.brand/en", "https://bit.ly.example/", "https://local.example/", "https://polaris.example/a..b/.well-known",
+             "https://" + "a." * 123 + "example/")
 
 
 class Case(unittest.TestCase):
@@ -372,6 +374,11 @@ class Profiles(Case):
         screen = order.index("9. `04_COMPLIANCE_PRE_SCREENING_AGENT.md`")
         self.assertIn("repeat the company profile check of 22", order[screen:order.index("\n", screen)])
         self.assertIn("run the check twice", (ROOT / "prompts/22_EXPOSURE_NETWORK_AGENT.md").read_text(encoding="utf-8"))
+        # An update can bring a new alert without running agent 22 again.
+        for name in ("10_UPDATE_ON_DEMAND_AGENT", "11_UPDATE_QUARTERLY_AGENT", "00_USER_ENTRYPOINT"):
+            with self.subTest(prompt=name):
+                self.assertIn("repeat the company profile check of 22 after 04", (ROOT / f"prompts/{name}.md").read_text(encoding="utf-8"))
+        self.assertIn("again after 04", (ROOT / "INTEGRATION.md").read_text(encoding="utf-8"))
         # A link accepted before the screening is refused once 04 has flagged the company.
         self.assertIs(review_profiles(self.profiles)["complete"], True)
         self.profiles["flagged_companies"].append("Nordlys Énergie")
