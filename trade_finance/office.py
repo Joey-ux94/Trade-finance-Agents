@@ -10,7 +10,7 @@ from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from .report import _OWNERS, _SCENARIOS
+from .report import _DISPOSITION, _OWNERS, _PRODUCTS, _SCENARIOS, _USES
 
 
 _TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
@@ -176,17 +176,20 @@ def _decision_slides(result, labels):
     def slide(number, title, subtitle, rows, action, note):
         cells = [cell for row in rows for cell in row]
         slides[f"ppt/slides/slide{number}.xml"] = (
-            labels["context"], f"0{number} / 04", title, subtitle, *cells,
+            labels["context"], f"0{number} / 06", title, subtitle, *cells,
             action, note, labels["hold"], labels["sources"])
+
+    def page_of(row):
+        # The narrow reference column fits a page or an ordinal in the source list.
+        sources = result["analysis"]["baseline"]["source_ids"]
+        prefix = "" if len(sources) == 1 else f"#{sources.index(row['source_id']) + 1} "
+        return f"{prefix}p. {row['page']}"
 
     def fact(key, missing):
         row = facts.get(key)
         if not row:
             return "À obtenir", missing
-        sources = result["analysis"]["baseline"]["source_ids"]
-        # The narrow reference column fits a page or an ordinal in the source list.
-        prefix = "" if len(sources) == 1 else f"#{sources.index(row['source_id']) + 1} "
-        return _show(row["value"]), f"{prefix}p. {row['page']}"
+        return _show(row["value"]), page_of(row)
 
     if result["analysis"]["receivables_finance"] is None:
         changes = bridge["balances_change"]
@@ -230,7 +233,70 @@ def _decision_slides(result, labels):
                stress],
               "La trésorerie doit vérifier les fonds mobilisables à chaque échéance avant de conclure à un besoin de financement.",
               "Les lignes confirmées ne sont pas des liquidités en caisse. Les simulations mesurent un décalage ponctuel.")
+    view = result["direction"]
+    md, chief = view["managing_director"], view["chief_executive"]
+    board = []
+    for row in md["rows"][:4]:
+        count = row["blocking_reservations"]
+        board.append((f'{row["opportunity_id"][:12]} · {_PRODUCTS[row["product"]][0]}', _DISPOSITION[row["disposition"]],
+                      _show(row["closing_balance"]) if row["flow"] else "Sans solde",
+                      _show(row["annual_income_per_10bp"]) if row["flow"] else "—",
+                      f'{count}, {_OWNERS.get(row["first_owner"], "à désigner")}' if count else "Aucune"))
+    more = len(md["rows"]) - len(board)
+    board += [("—",) * 5] * (4 - len(board))
+    slide(5, "Où engager l’équipe", "Vue réservée à la banque. Ne jamais la remettre au client."
+          + (f" {more} autre{'s' if more > 1 else ''} piste{'s' if more > 1 else ''} dans le dossier JSON." if more > 0 else ""),
+          [("Piste", "Décision", "Solde", "Pour 0,10 %", "Réserves"), *board],
+          {"open_internal_review": "Ouvrir la revue interne de la première piste.",
+           "clear_reservations_first": "Lever d’abord les réserves de la première piste. Aucune équipe commerciale avant.",
+           "commit_no_team": "N’engager aucune équipe sur ce dossier."}[md["decision"]],
+          "Solde total publié, pas un volume gagné. Revenu annuel pour 0,10 % de marge sur l’encours moyen, avant risque, capital et coûts.")
+
+    split = chief["allocation"]
+    speed = {r["driver"]: r["cash_per_day"] for r in chief["levers"]}
+
+    def paid(*keys):
+        known = [facts[k] for k in keys if k in facts]
+        if len(known) < len(keys):
+            return "À obtenir", "Tableau des flux"
+        return _show(sum(Decimal(r["value"]) for r in known)), ", ".join(dict.fromkeys(map(page_of, known)))
+
+    left = split["left_after_uses"]
+    verdict = ("Allocation à compléter avant toute décision. Il manque " + ", ".join(
+        {"operating_cash_flow": "le flux d’exploitation", **_USES}[k].lower() for k in split["missing"]) + "."
+        if left is None else
+        "Les emplois dépassent le flux d’exploitation. Choisir quel emploi ralentir, ou accepter de puiser dans la trésorerie."
+        if Decimal(left) < 0 else "Le flux couvre ces emplois, avant dette et loyers. Décider de l’usage du reste.")
+    slide(6, "Où mettre la trésorerie", f"Un jour gagné chez les clients : {_show(speed['dso'])}. Un jour de stock en moins : {_show(speed['dio'])}.",
+          [("Emploi du flux", "Montant", "Référence", "Question", "Qui décide"),
+           ("Flux d’exploitation", *paid("operating_cash_flow"), "Durable", "Finance"),
+           ("Investir et acquérir", *paid("capital_expenditure", "acquisitions", "equity_investments"), "Rendement", "CEO"),
+           ("Actionnaires", *paid("dividends", "share_buybacks"), "Maintien", "Conseil"),
+           ("Reste après emplois", _show(left), "Calcul", "Usage", "DG")],
+          verdict, "Un gain de délai ne se produit qu’une fois. Vérifier les fonds bloqués avant de décider.")
     return slides
+
+
+def _add_slides(parts, extra):
+    """Append slides that reuse the approved fourth layout. The template file itself never changes."""
+    source, relations = parts["ppt/slides/slide4.xml"], parts["ppt/slides/_rels/slide4.xml.rels"]
+    # Notes belong to one slide only, so an added slide keeps the layout link alone.
+    layout = re.sub(rb'<Relationship [^>]*relationships/notesSlide"[^>]*/>', b"", relations)
+    listing, links, types = (parts[k] for k in ("ppt/presentation.xml", "ppt/_rels/presentation.xml.rels", "[Content_Types].xml"))
+    last = max(int(n) for n in re.findall(rb'<p:sldId id="([0-9]+)"', listing))
+    for offset, name in enumerate(extra, 1):
+        number = re.fullmatch(r"ppt/slides/slide([0-9]+)\.xml", name)[1]
+        parts[name], parts[f"ppt/slides/_rels/slide{number}.xml.rels"] = source, layout
+        listing = listing.replace(b"</p:sldIdLst>", (
+            f'<p:sldId id="{last + offset}" r:id="Rdirection{number}" xmlns:r="http://schemas.openxmlformats.org/'
+            'officeDocument/2006/relationships" /></p:sldIdLst>').encode())
+        links = links.replace(b"</Relationships>", (
+            '<Relationship Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" '
+            f'Target="/{name}" Id="Rdirection{number}" /></Relationships>').encode())
+        types = types.replace(b"</Types>", (
+            f'<Override PartName="/{name}" ContentType="application/vnd.openxmlformats-officedocument.'
+            'presentationml.slide+xml" /></Types>').encode())
+    parts.update({"ppt/presentation.xml": listing, "ppt/_rels/presentation.xml.rels": links, "[Content_Types].xml": types})
 
 
 def _replace_runs(xml, texts):
@@ -254,12 +320,16 @@ def _bind(filename, labels, inputs=None, slides=None):
         raise ValueError("Office template integrity check failed")
     out = BytesIO()
     with ZipFile(BytesIO(content)) as src, ZipFile(out, "w") as dst:
-        for name in src.namelist():
-            data = src.read(name)
+        parts = {name: src.read(name) for name in src.namelist()}
+        if slides:
+            _add_slides(parts, [name for name in slides if name not in parts])
+        for name, data in parts.items():
             if name == "xl/worksheets/sheet1.xml":
                 data = _fill_sheet(data, inputs)
             if name == "xl/workbook.xml":
                 data = data.replace(b"</x:workbook>", b'<x:calcPr calcMode="auto" fullCalcOnLoad="1"/></x:workbook>')
+            if name.startswith("ppt/slides/slide"):
+                data = data.replace(b" / 04</a:t>", b" / 06</a:t>")
             if slides and name in slides:
                 data = _replace_runs(data, slides[name])
             elif name.endswith(".xml") and b"{{" in data:

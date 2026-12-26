@@ -15,14 +15,34 @@ Use Agent 12's private paths and only trusted templates. Write untrusted labels 
 | VP | Trace the proposed transaction | Identify payer, beneficiary, recourse and duplicate use of a flow. |
 | Associate Director | Challenge comparable companies | Explain exclusions and each ratio's sample size. |
 | Director | Allocate diligence | Name each hold and incomplete check. |
-| Managing Director | Decide whether to allocate origination resources | Separate internal review candidates from held, monitoring and discarded cases. |
+| Managing Director | Decide where the team works first, for what order of magnitude | Rank the files, name the first owner who can unblock each one, and state when to stop. |
 | Coverage banker | Compare existing resources with the proposed structure | Verify restrictions, maturity and cost first. Keep committed lines separate from cash. |
 | Supply chain specialist | Identify the eligible flow | Match order, receipt, accepted invoice and advances. Check title, existing liens and resale rights on stock. |
-| General Manager (DG) | Assign actions | Name the accountable team for each unresolved issue. |
-| CEO | Assess cash resilience | Separate modelled downside, missing cycle inputs and actual liquidity headroom. |
+| General Manager (DG) | Choose which internal lever moves, who owns it and by when | Price one day of collection, stock and payment. A gain in days happens once. |
+| CEO | Choose between investment, shareholders, debt and liquidity | Show what is left after each use of cash. Separate modelled downside, missing inputs and actual liquidity headroom. |
 | Export Manager | Assess readiness of an export file | Check documents, parties, dates and applicable terms. Refer discrepancies to specialists. |
 
 Select among these fourteen roles. Provide the decision, a sourced fact, a challenge, the evidence needed to change course and the accountable reviewer. Attribute objections as hypotheses. Cite figures in each block. If no comparable panel exists, use a liquidity checklist. When no draw is modelled, compare the negative of the trade working capital change with the reported cash effect. Preserve the difference as unresolved until verified. A review priority never implies client contact or credit authority.
+
+## Senior decision views
+
+These two views are mandatory in every cockpit and committee deck. A senior reader must see one decision first, then the figures behind it. A count of open points is not a decision.
+
+**Managing Director, bank only.** Run `scripts/direction.py` with the reviewed observation, `decision_inputs` and one row per opportunity. Pass the final disposition and every finding of 19. Then state:
+
+1. Where the team works first. An open internal review comes before a file on hold. On hold, name the first owner to answer. Compliance always answers first, because it can stop the file.
+2. What is at stake. Show the published balance of the flow and the annual income for each 0.10% of margin on the average balance. Say that this is the whole balance, before risk, capital and costs. Use `bank_terms` only when the bank supplies its own share and margin. Never estimate them.
+3. Why the client may refuse, what is already in place and the next date that matters.
+4. When to stop. Give at least one condition.
+
+**CEO and General Manager.** State:
+
+1. Whether operating cash flow paid for investment, acquisitions, stakes in other companies, dividends and buybacks, and what is left before debt and leases. If one amount is missing, name it and give no verdict.
+2. What one day of collection, stock and payment is worth, and who can act. Longer supplier terms move the need to suppliers and must respect legal limits.
+3. Two to four trade-offs. For each one, give the internal option, the other option, the amount, its size in collection days and the fact that would change the decision. Collection days are a yardstick, not a target.
+4. How much cash remains after the modelled stress, less any blocked cash.
+
+Keep the first view out of any file meant for the company. It shows the bank's income and its reservations. Neither view can raise a score, release a hold or authorise contact.
 
 For a workbook keep assumptions editable and calculations traceable. For slides show the selected scenario and an alternative separately from a hypothetical draw. A draw must never be labelled available or summed with an operating sensitivity. Preserve nulls. Require a professional review of the contractual and accounting treatment.
 

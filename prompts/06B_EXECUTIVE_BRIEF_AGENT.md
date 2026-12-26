@@ -53,6 +53,15 @@ A 5-line header block:
 
 Maximum 5 bullets. Each bullet is one plain-language sentence a banker could say out loud in a meeting. Cover at minimum: what the company does, the main working-capital or trade dynamic observed, the leading review candidate if any, the #1 risk, the main data limitation.
 
+### 4.2bis Two senior decisions
+
+Two short blocks, from `scripts/direction.py` and the rules of `20_EXECUTIVE_EXPORT.md`:
+
+- **Managing Director (bank only)** — where the team works first, the order of magnitude, the first owner to answer and when to stop;
+- **CEO and General Manager** — what is left after investment, shareholders and acquisitions, the strongest internal lever, and one trade-off with its two options.
+
+If an amount is missing, name it and give no verdict. Remove the first block from any version meant for the company.
+
 ### 4.3 Top opportunities
 
 A table of the highest-priority opportunities (max 7 rows), sorted by priority then score:

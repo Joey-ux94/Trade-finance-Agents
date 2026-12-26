@@ -2,7 +2,7 @@
 
 These are source templates with literal field markers and synthetic values. To obtain usable reports, run `python3 -m trade_finance.v4 --demo --output bundle --directory ../new-output`. The output contains no macros or external data links. The templates stay outside the hosted text-only skill.
 
-The local binder in `trade_finance/office.py` maps reviewed fields into the four slides and the first worksheet. Keep each `{{field}}` token in one text run. The workbook uses these editable inputs.
+The local binder in `trade_finance/office.py` maps reviewed fields into the four slides and the first worksheet. It then adds the two senior decision slides from the fourth layout, without changing the template. Keep each `{{field}}` token in one text run. The workbook uses these editable inputs.
 
 | Cells | Values |
 |---|---|

@@ -38,11 +38,12 @@
   "public_signals",
   "view_notes",
   "reading_guide",
-  "scenarios"
+  "scenarios",
+  "leadership"
  ],
  "properties": {
   "schema_version": {
-   "const": "1.2"
+   "const": "1.3"
   },
   "document": {
    "const": "trade_finance_cockpit"
@@ -1599,6 +1600,456 @@
        "days",
        "points"
       ]
+     }
+    }
+   }
+  },
+  "leadership": {
+   "description": "One decision for the bank's Managing Director and one for the company's CEO or general manager. A missing amount is null with the item to obtain. The first block is never sent to the company.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "managing_director",
+    "chief_executive"
+   ],
+   "properties": {
+    "managing_director": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "audience",
+      "decision",
+      "rows",
+      "stop_if",
+      "note"
+     ],
+     "properties": {
+      "audience": {
+       "const": "bank_only"
+      },
+      "decision": {
+       "$ref": "#/$defs/text"
+      },
+      "rows": {
+       "type": "array",
+       "maxItems": 50,
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "opportunity_id",
+         "label",
+         "stage",
+         "balance",
+         "annual_income_per_10bp",
+         "unit",
+         "blocking_reservations",
+         "first_owner",
+         "reason",
+         "source_ids"
+        ],
+        "properties": {
+         "opportunity_id": {
+          "anyOf": [
+           {
+            "$ref": "#/$defs/id"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "label": {
+          "$ref": "#/$defs/text"
+         },
+         "stage": {
+          "enum": [
+           "open_internal_review",
+           "clear_reservations_first",
+           "monitor",
+           "stop"
+          ]
+         },
+         "balance": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "minimum": 0
+         },
+         "annual_income_per_10bp": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "minimum": 0
+         },
+         "unit": {
+          "enum": [
+           "USD_billions",
+           "EUR_billions",
+           "GBP_billions",
+           "USD_millions",
+           "EUR_millions",
+           "GBP_millions",
+           "percent",
+           "days",
+           "points"
+          ]
+         },
+         "blocking_reservations": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "minimum": 0
+         },
+         "first_owner": {
+          "anyOf": [
+           {
+            "$ref": "#/$defs/text"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "reason": {
+          "$ref": "#/$defs/text"
+         },
+         "source_ids": {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true,
+          "maxItems": 50
+         }
+        },
+        "allOf": [
+         {
+          "if": {
+           "anyOf": [
+            {
+             "properties": {
+              "balance": {
+               "type": "number"
+              }
+             }
+            },
+            {
+             "properties": {
+              "annual_income_per_10bp": {
+               "type": "number"
+              }
+             }
+            }
+           ]
+          },
+          "then": {
+           "properties": {
+            "source_ids": {
+             "minItems": 1
+            }
+           }
+          }
+         },
+         {
+          "if": {
+           "properties": {
+            "balance": {
+             "type": "null"
+            }
+           }
+          },
+          "then": {
+           "properties": {
+            "annual_income_per_10bp": {
+             "type": "null"
+            }
+           }
+          }
+         },
+         {
+          "if": {
+           "properties": {
+            "stage": {
+             "const": "open_internal_review"
+            }
+           }
+          },
+          "then": {
+           "properties": {
+            "blocking_reservations": {
+             "const": 0
+            }
+           }
+          }
+         }
+        ]
+       }
+      },
+      "stop_if": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 10,
+       "items": {
+        "$ref": "#/$defs/text"
+       }
+      },
+      "note": {
+       "$ref": "#/$defs/text"
+      }
+     }
+    },
+    "chief_executive": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "decision",
+      "allocation",
+      "levers",
+      "trade_offs",
+      "note"
+     ],
+     "properties": {
+      "decision": {
+       "$ref": "#/$defs/text"
+      },
+      "allocation": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 20,
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "label",
+         "amount",
+         "unit",
+         "detail",
+         "source_ids"
+        ],
+        "properties": {
+         "label": {
+          "$ref": "#/$defs/text"
+         },
+         "amount": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "unit": {
+          "enum": [
+           "USD_billions",
+           "EUR_billions",
+           "GBP_billions",
+           "USD_millions",
+           "EUR_millions",
+           "GBP_millions",
+           "percent",
+           "days",
+           "points"
+          ]
+         },
+         "detail": {
+          "anyOf": [
+           {
+            "$ref": "#/$defs/text"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "source_ids": {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true,
+          "maxItems": 50
+         }
+        },
+        "allOf": [
+         {
+          "if": {
+           "properties": {
+            "amount": {
+             "type": "number"
+            }
+           }
+          },
+          "then": {
+           "properties": {
+            "source_ids": {
+             "minItems": 1
+            }
+           }
+          }
+         }
+        ]
+       }
+      },
+      "levers": {
+       "type": "array",
+       "maxItems": 10,
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "label",
+         "cash_per_day",
+         "unit",
+         "owner",
+         "source_ids"
+        ],
+        "properties": {
+         "label": {
+          "$ref": "#/$defs/text"
+         },
+         "cash_per_day": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "minimum": 0
+         },
+         "unit": {
+          "enum": [
+           "USD_billions",
+           "EUR_billions",
+           "GBP_billions",
+           "USD_millions",
+           "EUR_millions",
+           "GBP_millions",
+           "percent",
+           "days",
+           "points"
+          ]
+         },
+         "owner": {
+          "$ref": "#/$defs/text"
+         },
+         "source_ids": {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true,
+          "maxItems": 50
+         }
+        },
+        "allOf": [
+         {
+          "if": {
+           "properties": {
+            "cash_per_day": {
+             "type": "number"
+            }
+           }
+          },
+          "then": {
+           "properties": {
+            "source_ids": {
+             "minItems": 1
+            }
+           }
+          }
+         }
+        ]
+       }
+      },
+      "trade_offs": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 10,
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "question",
+         "amount",
+         "unit",
+         "collection_days",
+         "internal_option",
+         "other_option",
+         "would_change_the_decision",
+         "source_ids"
+        ],
+        "properties": {
+         "question": {
+          "$ref": "#/$defs/text"
+         },
+         "amount": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "minimum": 0
+         },
+         "unit": {
+          "enum": [
+           "USD_billions",
+           "EUR_billions",
+           "GBP_billions",
+           "USD_millions",
+           "EUR_millions",
+           "GBP_millions",
+           "percent",
+           "days",
+           "points"
+          ]
+         },
+         "collection_days": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "minimum": 0
+         },
+         "internal_option": {
+          "$ref": "#/$defs/text"
+         },
+         "other_option": {
+          "$ref": "#/$defs/text"
+         },
+         "would_change_the_decision": {
+          "$ref": "#/$defs/text"
+         },
+         "source_ids": {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/id"
+          },
+          "uniqueItems": true,
+          "maxItems": 50
+         }
+        },
+        "allOf": [
+         {
+          "if": {
+           "properties": {
+            "amount": {
+             "type": "number"
+            }
+           }
+          },
+          "then": {
+           "properties": {
+            "source_ids": {
+             "minItems": 1
+            }
+           }
+          }
+         }
+        ]
+       }
+      },
+      "note": {
+       "$ref": "#/$defs/text"
+      }
      }
     }
    }

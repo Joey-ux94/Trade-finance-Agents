@@ -26,7 +26,7 @@ PROMPTS = (
 FILES = (
     "SKILL.md", "NOTICE.md", "INTEGRATION.md", "requirements.txt",
     *(f"examples/{name}.json" for name in ("review", "scenarios", "peers", "controls", "exposure", "exposure-impact",
-                                      "exposure-profiles")),
+                                      "exposure-profiles", "decision-inputs")),
     *(f"prompts/{name}.md" for name in PROMPTS),
     *(f"schemas/{name}" for name in SCHEMAS), "schemas/cockpit-export.schema.json",
 )
@@ -122,6 +122,8 @@ def tool(module, function):
         parts.append(inline("amounts"))
         if not module.startswith("exposure"):
             parts.append(inline("treasury"))
+        if module == "direction":
+            parts.append(inline("bridge"))
     parts.extend([
         inline(module),
         "INPUT_LIMIT = SEC_BYTES" if module == "connector" else "INPUT_LIMIT = MAX_BYTES",
@@ -137,6 +139,7 @@ def build(output):
     files["scripts/check_cockpit.py"] = standalone()
     files["scripts/simulate.py"] = tool("scenarios", "run_scenarios")
     files["scripts/decision_bridge.py"] = tool("bridge", "decision_bridge")
+    files["scripts/direction.py"] = tool("direction", "direction_view")
     files["scripts/benchmark.py"] = tool("peers", "benchmark")
     files["scripts/challenge.py"] = tool("challenge", "challenge")
     files["scripts/companyfacts.py"] = tool("connector", "from_companyfacts")

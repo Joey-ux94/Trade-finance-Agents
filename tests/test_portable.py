@@ -12,6 +12,7 @@ from scripts.build_skill import build
 from trade_finance.bridge import decision_bridge
 from trade_finance.challenge import challenge
 from trade_finance.connector import from_companyfacts
+from trade_finance.direction import direction_view
 from trade_finance.peers import benchmark
 from trade_finance.review import review
 from trade_finance.scenarios import run_scenarios
@@ -19,7 +20,7 @@ from trade_finance.scenarios import run_scenarios
 
 TOOLS = {
     "decision_bridge": decision_bridge, "simulate": run_scenarios, "benchmark": benchmark, "challenge": challenge,
-    "companyfacts": from_companyfacts,
+    "companyfacts": from_companyfacts, "direction": direction_view,
 }
 
 
@@ -43,7 +44,7 @@ class PortableTests(unittest.TestCase):
             with ZipFile(archive) as package:
                 cls.runners = {key: package.read(f"scripts/{key}.py") for key in TOOLS}
                 cls.fixtures = {key: json.loads(package.read(f"examples/{key}.json"))
-                                for key in ("review", "peers", "scenarios", "controls")}
+                                for key in ("review", "peers", "scenarios", "controls", "decision-inputs")}
 
     def invoke(self, name, payload, *, invalid=False):
         with TemporaryDirectory() as directory:
@@ -66,6 +67,9 @@ class PortableTests(unittest.TestCase):
         record = packet["working_capital"][0]
         requests = {
             "decision_bridge": {"working_capital_record": record},
+            "direction": {"working_capital_record": record, "decision_inputs": self.fixtures["decision-inputs"],
+                          "opportunities": [{"opportunity_id": "O1", "product": "Receivables Finance", "priority": "A",
+                                             "disposition": "hold", "reservations": [{"owner": "Legal", "severity": "hold"}]}]},
             "benchmark": {"working_capital_record": record, "config": self.fixtures["peers"]},
             "simulate": {"working_capital_record": record, "config": self.fixtures["scenarios"]},
             "challenge": {"packet": packet, "review_result": review(packet), "config": self.fixtures["controls"]},
