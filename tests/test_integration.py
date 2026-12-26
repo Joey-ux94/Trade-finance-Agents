@@ -110,7 +110,7 @@ class AgentTests(unittest.TestCase):
                     self.assertRegex(name, r"^(?:SKILL\.md|INTEGRATION\.md|NOTICE\.md|requirements\.txt|"
                                            r"examples/(?:review|scenarios|peers|controls)\.json|"
                                            r"prompts/\w+\.md|schemas/[\w.-]+\.json|"
-                                           r"scripts/(?:check_cockpit|benchmark|challenge|companyfacts|simulate)\.py)$")
+                                           r"scripts/(?:check_cockpit|benchmark|challenge|check_sources|companyfacts|simulate)\.py)$")
                     package.read(name).decode("utf-8")
                 script = folder / "standalone.py"
                 script.write_bytes(package.read("scripts/check_cockpit.py"))

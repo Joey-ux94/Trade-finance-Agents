@@ -31,6 +31,8 @@ Prepare an internal decision brief and an interactive cockpit from public docume
 5. Without an available runner, apply the same rules manually, state that automated checks did not run and flag calculations for verification. If the projection is invalid or disputed, deliver only the supported analysis and gaps, withholding affected metrics and recommendations.
 6. If the request involves financing terms, scenarios, peers, contract checks or management reporting, apply the V4 steps below before drafting. A later hold always wins. Deliver the brief from 06B first and the React/TypeScript cockpit from 06 second. If no artifact renderer exists, provide the code as a file or fenced block and make the brief independently usable. For brief-only requests return the brief alone. For JSON-only requests return the model alone. Do not claim execution or storage without verification.
 
+7. Before delivery run `scripts/check_sources.py` on the finished brief and on the visible text of the cockpit, one block per line. In a checkout it is `trade_finance/citations.py`. Every source beyond the supplied report must be listed and every figure with a unit must cite one. Fix each finding from the evidence, never by adding an unsupported reference. If it cannot run, check by hand and say so.
+
 ## Extend a review with V4
 
 - When given a public SEC Company Facts export, use 21 and the packaged `scripts/companyfacts.py` before 01. Check the accession, period, units and concepts against the filing. Withhold ambiguous trade balances. No automated download is required.

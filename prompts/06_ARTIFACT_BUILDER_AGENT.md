@@ -96,6 +96,12 @@ The artifact is read by non-technical senior users. Apply all of the following:
 9. **Executive Dashboard = answers, not data**: the dashboard shows at most 8 cards, each answering a banker question (top opportunity, top risk, working-capital pressure, data reliability, …) with a one-line plain-language takeaway, not raw metrics.
 10. **UI language**: labels, intros and takeaways in the user's requested language; canonical status values stay in English with translated tooltips when the UI language is not English.
 
+### Source references — mandatory
+
+- Place the source ID next to every figure with a unit, such as `EUR 81.0bn [S2, Note 7]`. This covers cards, charts, tables and calculated values. For a calculation, cite its inputs. For a chart, cite the source of each point in its caption.
+- In the Source Library list every source used, including each one beyond the supplied report. Show its ID, exact registered title, publisher or origin, date and use. State which entry is the supplied report. Another filing by the same company is not an independent third party.
+- Never cite an unregistered source or list one that no content uses. If a figure has no source, remove it or show the gap. Never invent a reference to complete the list.
+
 ## 6. Visual language
 
 Use a professional transaction-banking aesthetic:

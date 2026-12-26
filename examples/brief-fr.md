@@ -8,14 +8,14 @@
 
 ## L’essentiel en 30 secondes
 
-- **65 millions d’euros (M€)** de besoin en fonds de roulement (BFR) commercial à la clôture 2025, en hausse de **8 M€** sur l’exercice.
-- **5 M€ de trésorerie potentiellement libérés** si les clients règlent en moyenne cinq jours plus tôt, à ventes constantes.
-- Deux acheteurs représentent **40 % des créances** à fin 2025. Le dossier ne précise ni les retards ni les litiges.
+- **65 millions d’euros (M€)** de besoin en fonds de roulement (BFR) commercial à la clôture 2025, en hausse de **8 M€** sur l’exercice [S1].
+- **5 M€ de trésorerie potentiellement libérés** si les clients règlent en moyenne cinq jours plus tôt, à ventes constantes [S1].
+- Deux acheteurs représentent **40 % des créances** à fin 2025 [S2]. Le dossier ne précise ni les retards ni les litiges.
 - **Aucun produit à proposer demain.** Le contrôle de conformité reste à faire.
 
 ## Décision commerciale
 
-Aucune piste ne peut passer en discussion client. Les 5 M€ représentent un décalage d’encaissement théorique. Ils ne constituent ni un bénéfice annuel ni une enveloppe de financement acquise.
+Aucune piste ne peut passer en discussion client. Les 5 M€ représentent un décalage d’encaissement théorique [S1]. Ils ne constituent ni un bénéfice annuel ni une enveloppe de financement acquise.
 
 ## Risques à examiner en interne
 

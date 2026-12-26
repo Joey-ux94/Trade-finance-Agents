@@ -146,6 +146,9 @@ Overall reliability: [🟢 | 🟠 | 🔴] — [one sentence of justification]
 To unblock (at most 3, most limiting first):
 - [missing check or document] — [owner] — [what it would allow us to assess]
 
+Sources used beyond the supplied report: [titles and dates, or none]
+Source check: [complete | N items to fix | not run]
+
 Deliverables:
 1. Executive Brief (5-minute read): {slug}_executive_brief_v00X_YYYY-MM-DD.md
 2. Interactive cockpit: [artifact]
@@ -156,6 +159,8 @@ Execution mode: [initial | on_demand_update | quarterly_update]
 ```
 
 The "To unblock" lines come from the current holds and the missing data tracker. Name an internal owner and a specific document or check. They are internal next steps, never release a hold and never suggest that a check will succeed. Omit the block when nothing is outstanding.
+
+The source check only confirms that references are present and listed. Never describe it as proof that figures are correct.
 
 The "essentials in 30 seconds" bullets are taken from the Executive Brief. Do not provide long technical explanations unless the user asks.
 

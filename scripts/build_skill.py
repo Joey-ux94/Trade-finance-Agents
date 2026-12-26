@@ -95,7 +95,7 @@ def tool(module, function):
     if module == "challenge":
         parts.extend(["from collections import defaultdict\nfrom datetime import datetime, timezone",
                       decision_helpers()])
-    else:
+    elif module != "citations":
         parts.append(inline("treasury"))
     parts.extend([
         inline(module),
@@ -113,6 +113,7 @@ def build(output):
     files["scripts/benchmark.py"] = tool("peers", "benchmark")
     files["scripts/challenge.py"] = tool("challenge", "challenge")
     files["scripts/companyfacts.py"] = tool("connector", "from_companyfacts")
+    files["scripts/check_sources.py"] = tool("citations", "check_sources")
     if len(files) > 100 or sum(len(s.encode("utf-8")) for s in files.values()) > 5_000_000:
         raise ValueError("package exceeds Agensi agent upload limits")
     output.parent.mkdir(exist_ok=True, parents=True)
