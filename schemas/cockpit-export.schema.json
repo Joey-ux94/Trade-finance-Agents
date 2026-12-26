@@ -781,6 +781,7 @@
      "view": {
       "enum": [
        "ensemble",
+       "direction",
        "pistes",
        "tresorerie",
        "participations",
@@ -1509,6 +1510,7 @@
      "view": {
       "enum": [
        "ensemble",
+       "direction",
        "pistes",
        "tresorerie",
        "participations",

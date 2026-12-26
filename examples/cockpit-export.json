@@ -180,6 +180,10 @@
   {
    "view": "ensemble",
    "text": "La trésorerie couvre les engagements en vigueur"
+  },
+  {
+   "view": "direction",
+   "text": "Lever d’abord la réserve de contrôle d’export"
   }
  ],
  "key_figures": [
