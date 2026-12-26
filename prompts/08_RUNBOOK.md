@@ -13,14 +13,15 @@ Use the prompts in this order:
 3. `01_DATA_PRODUCER_AGENT.md` (optional 21 staging before extraction)
 4. `02_MARKET_RESEARCH_AGENT.md`
 5. `03_OSINT_DISCOVERY_WARNING_AGENT.md`
-6. `05_TRADE_FINANCE_OPPORTUNITY_AGENT.md`
-7. `04_COMPLIANCE_PRE_SCREENING_AGENT.md`
-8. `07_CONSOLIDATED_DATA_MODEL_SCHEMA.md`
-9. Optional V4 assessment with 15–19, then reconcile under 07.
-10. `06B_EXECUTIVE_BRIEF_AGENT.md`
-11. `06_ARTIFACT_BUILDER_AGENT.md`
-12. `20_EXECUTIVE_EXPORT.md` (requested internal formats only)
-13. `14_REPOSITORY_MANAGER_AGENT.md` (plan only)
+6. `22_EXPOSURE_NETWORK_AGENT.md` (when stakes, guarantees or partner financing are disclosed)
+7. `05_TRADE_FINANCE_OPPORTUNITY_AGENT.md`
+8. `04_COMPLIANCE_PRE_SCREENING_AGENT.md`
+9. `07_CONSOLIDATED_DATA_MODEL_SCHEMA.md`
+10. Optional V4 assessment with 15–19, then reconcile under 07.
+11. `06B_EXECUTIVE_BRIEF_AGENT.md`
+12. `06_ARTIFACT_BUILDER_AGENT.md`
+13. `20_EXECUTIVE_EXPORT.md` (requested internal formats only)
+14. `14_REPOSITORY_MANAGER_AGENT.md` (plan only)
 
 ## Recommended pipeline
 

@@ -1,0 +1,728 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Trade finance cockpit export",
+ "description": "One file for third-party tools. Amounts are numbers, a missing fact is null and the compliance hold travels with the data.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema_version",
+  "document",
+  "cockpit_version",
+  "as_of_date",
+  "language",
+  "company",
+  "diffusion",
+  "metrics",
+  "opportunities",
+  "partner_needs",
+  "entities",
+  "links",
+  "trade_finance_impacts",
+  "scenario",
+  "risks",
+  "missing_data",
+  "sources"
+ ],
+ "properties": {
+  "schema_version": {
+   "const": "1.0"
+  },
+  "document": {
+   "const": "trade_finance_cockpit"
+  },
+  "cockpit_version": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "as_of_date": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+  },
+  "language": {
+   "type": "string",
+   "pattern": "^[a-z]{2}$"
+  },
+  "company": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text"
+    },
+    "cik": {
+     "type": "string",
+     "pattern": "^[0-9]{10}$"
+    },
+    "lei": {
+     "type": "string",
+     "pattern": "^[A-Z0-9]{20}$"
+    }
+   }
+  },
+  "diffusion": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "status",
+    "client_ready",
+    "external_action_authorized",
+    "reason",
+    "source_ids",
+    "disclaimer"
+   ],
+   "properties": {
+    "status": {
+     "enum": [
+      "hold",
+      "internal_only",
+      "cleared"
+     ]
+    },
+    "client_ready": {
+     "type": "boolean"
+    },
+    "external_action_authorized": {
+     "const": false
+    },
+    "reason": {
+     "$ref": "#/$defs/text"
+    },
+    "source_ids": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/id"
+     },
+     "uniqueItems": true,
+     "maxItems": 50
+    },
+    "disclaimer": {
+     "$ref": "#/$defs/text"
+    }
+   },
+   "if": {
+    "properties": {
+     "status": {
+      "enum": [
+       "hold",
+       "internal_only"
+      ]
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "client_ready": {
+      "const": false
+     }
+    }
+   }
+  },
+  "metrics": {
+   "type": "array",
+   "maxItems": 500,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "metric_id",
+     "label",
+     "period_end",
+     "value",
+     "unit",
+     "source_ids"
+    ],
+    "properties": {
+     "metric_id": {
+      "$ref": "#/$defs/id"
+     },
+     "label": {
+      "$ref": "#/$defs/text"
+     },
+     "period_end": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+     },
+     "value": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "unit": {
+      "enum": [
+       "USD_billions",
+       "EUR_billions",
+       "GBP_billions",
+       "USD_millions",
+       "EUR_millions",
+       "GBP_millions",
+       "percent",
+       "days"
+      ]
+     },
+     "source_ids": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true,
+      "maxItems": 50,
+      "minItems": 1
+     }
+    }
+   }
+  },
+  "opportunities": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "opportunity_id",
+     "name",
+     "relevance_out_of_5",
+     "confidence",
+     "priority",
+     "disposition",
+     "client_ready",
+     "summary",
+     "notes",
+     "source_ids"
+    ],
+    "properties": {
+     "opportunity_id": {
+      "$ref": "#/$defs/id"
+     },
+     "name": {
+      "$ref": "#/$defs/text"
+     },
+     "relevance_out_of_5": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+     },
+     "confidence": {
+      "enum": [
+       "High",
+       "Medium",
+       "Low"
+      ]
+     },
+     "priority": {
+      "enum": [
+       "A",
+       "B",
+       "C",
+       "Drop"
+      ]
+     },
+     "disposition": {
+      "enum": [
+       "review",
+       "hold",
+       "drop"
+      ]
+     },
+     "client_ready": {
+      "const": false
+     },
+     "summary": {
+      "$ref": "#/$defs/text"
+     },
+     "notes": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "title",
+        "text"
+       ],
+       "properties": {
+        "title": {
+         "$ref": "#/$defs/text"
+        },
+        "text": {
+         "$ref": "#/$defs/text"
+        }
+       }
+      }
+     },
+     "source_ids": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true,
+      "maxItems": 50
+     }
+    }
+   }
+  },
+  "partner_needs": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "partner_id",
+     "name",
+     "need",
+     "scored",
+     "separate_review_required",
+     "client_ready",
+     "notes",
+     "source_ids"
+    ],
+    "properties": {
+     "partner_id": {
+      "$ref": "#/$defs/id"
+     },
+     "name": {
+      "$ref": "#/$defs/text"
+     },
+     "need": {
+      "$ref": "#/$defs/text"
+     },
+     "scored": {
+      "const": false
+     },
+     "separate_review_required": {
+      "const": true
+     },
+     "client_ready": {
+      "const": false
+     },
+     "notes": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "title",
+        "text"
+       ],
+       "properties": {
+        "title": {
+         "$ref": "#/$defs/text"
+        },
+        "text": {
+         "$ref": "#/$defs/text"
+        }
+       }
+      }
+     },
+     "source_ids": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true,
+      "maxItems": 50,
+      "minItems": 1
+     }
+    }
+   }
+  },
+  "entities": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "entity_id",
+     "name",
+     "role",
+     "evidence_status",
+     "investor_stake_percent",
+     "stake_qualifier",
+     "value_at_stake",
+     "maximum_commitment",
+     "unit",
+     "description",
+     "commitment_detail",
+     "trade_finance_effect",
+     "source_ids"
+    ],
+    "properties": {
+     "entity_id": {
+      "$ref": "#/$defs/id"
+     },
+     "name": {
+      "$ref": "#/$defs/text"
+     },
+     "role": {
+      "enum": [
+       "partner",
+       "holding_or_shareholder",
+       "group_of_unnamed"
+      ]
+     },
+     "evidence_status": {
+      "enum": [
+       "declared",
+       "calculated",
+       "minimum",
+       "estimated",
+       "conditional",
+       "not_held",
+       "not_published"
+      ]
+     },
+     "investor_stake_percent": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+     },
+     "stake_qualifier": {
+      "enum": [
+       "exact",
+       "approximate",
+       "minimum",
+       null
+      ]
+     },
+     "value_at_stake": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "maximum_commitment": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "unit": {
+      "enum": [
+       "USD_billions",
+       "EUR_billions",
+       "GBP_billions",
+       "USD_millions",
+       "EUR_millions",
+       "GBP_millions",
+       "percent",
+       "days"
+      ]
+     },
+     "description": {
+      "$ref": "#/$defs/text"
+     },
+     "commitment_detail": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/text"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "trade_finance_effect": {
+      "$ref": "#/$defs/text"
+     },
+     "source_ids": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true,
+      "maxItems": 50,
+      "minItems": 1
+     }
+    }
+   }
+  },
+  "links": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "from_id",
+     "to_id",
+     "kind",
+     "percent",
+     "percent_qualifier",
+     "control",
+     "source_ids"
+    ],
+    "properties": {
+     "from_id": {
+      "$ref": "#/$defs/id"
+     },
+     "to_id": {
+      "$ref": "#/$defs/id"
+     },
+     "kind": {
+      "enum": [
+       "ownership",
+       "lease",
+       "supply",
+       "financing",
+       "other"
+      ]
+     },
+     "percent": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+     },
+     "percent_qualifier": {
+      "enum": [
+       "exact",
+       "approximate",
+       "minimum",
+       null
+      ]
+     },
+     "control": {
+      "type": "boolean"
+     },
+     "source_ids": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true,
+      "maxItems": 50,
+      "minItems": 1
+     }
+    }
+   }
+  },
+  "trade_finance_impacts": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "area",
+     "effect",
+     "reason",
+     "question",
+     "source_ids"
+    ],
+    "properties": {
+     "area": {
+      "$ref": "#/$defs/text"
+     },
+     "effect": {
+      "enum": [
+       "reinforces",
+       "limits",
+       "partner_need",
+       "none",
+       "unknown"
+      ]
+     },
+     "reason": {
+      "$ref": "#/$defs/text"
+     },
+     "question": {
+      "$ref": "#/$defs/text"
+     },
+     "source_ids": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true,
+      "maxItems": 50
+     }
+    }
+   }
+  },
+  "scenario": {
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "label",
+      "entity_ids",
+      "maximum_commitments",
+      "value_lost",
+      "unit"
+     ],
+     "properties": {
+      "label": {
+       "$ref": "#/$defs/text"
+      },
+      "entity_ids": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/id"
+       },
+       "uniqueItems": true,
+       "maxItems": 50
+      },
+      "maximum_commitments": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "value_lost": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "unit": {
+       "enum": [
+        "USD_billions",
+        "EUR_billions",
+        "GBP_billions",
+        "USD_millions",
+        "EUR_millions",
+        "GBP_millions",
+        "percent",
+        "days"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "risks": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "level",
+     "detail",
+     "bank_view",
+     "source_ids"
+    ],
+    "properties": {
+     "name": {
+      "$ref": "#/$defs/text"
+     },
+     "level": {
+      "$ref": "#/$defs/text"
+     },
+     "detail": {
+      "$ref": "#/$defs/text"
+     },
+     "bank_view": {
+      "$ref": "#/$defs/text"
+     },
+     "source_ids": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true,
+      "maxItems": 50
+     }
+    }
+   }
+  },
+  "missing_data": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "item"
+    ],
+    "properties": {
+     "item": {
+      "$ref": "#/$defs/text"
+     },
+     "searched": {
+      "$ref": "#/$defs/text"
+     },
+     "next_step": {
+      "$ref": "#/$defs/text"
+     },
+     "purpose": {
+      "$ref": "#/$defs/text"
+     },
+     "owner": {
+      "$ref": "#/$defs/text"
+     }
+    }
+   }
+  },
+  "sources": {
+   "type": "array",
+   "maxItems": 500,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "source_id",
+     "title",
+     "url",
+     "origin",
+     "date",
+     "used_for"
+    ],
+    "properties": {
+     "source_id": {
+      "$ref": "#/$defs/id"
+     },
+     "title": {
+      "$ref": "#/$defs/text"
+     },
+     "url": {
+      "type": "string",
+      "pattern": "^https://[^\\s\"<>]+$",
+      "maxLength": 2000
+     },
+     "origin": {
+      "$ref": "#/$defs/text"
+     },
+     "date": {
+      "$ref": "#/$defs/text"
+     },
+     "used_for": {
+      "$ref": "#/$defs/text"
+     }
+    }
+   }
+  }
+ },
+ "$defs": {
+  "text": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 2000,
+   "pattern": "^[^\\u0000-\\u001f\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u206f]+$"
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9._-]{1,64}$"
+  }
+ }
+}

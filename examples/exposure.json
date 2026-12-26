@@ -1,0 +1,361 @@
+{
+ "schema_version": "1.0",
+ "as_of_date": "2026-03-31",
+ "currency": "EUR",
+ "unit": "millions",
+ "source_registry": [
+  {
+   "source_id": "S1",
+   "title": "Comptes consolidés fictifs 2025"
+  },
+  {
+   "source_id": "S2",
+   "title": "Déclaration de participation fictive"
+  },
+  {
+   "source_id": "T1",
+   "title": "Rapport annuel fictif de Fjord Capteurs"
+  },
+  {
+   "source_id": "T2",
+   "title": "Prospectus fictif de Nordlys Énergie"
+  },
+  {
+   "source_id": "P1",
+   "title": "Article de presse fictif sur Aurore Données"
+  }
+ ],
+ "investor": {
+  "name": "Ateliers Boréal (fictif)",
+  "liquidity": "40",
+  "declared_equity_total": "60",
+  "source_ids": [
+   "S1"
+  ]
+ },
+ "entities": [
+  {
+   "entity_id": "polaris",
+   "name": "Polaris Outillage",
+   "named": true,
+   "role": "operating",
+   "stake": {
+    "status": "declared",
+    "percent": "24.5",
+    "source_ids": [
+     "S2"
+    ]
+   },
+   "stake_value": "18",
+   "value_source_ids": [
+    "S1"
+   ],
+   "commitments": [
+    {
+     "commitment_id": "g1",
+     "kind": "guarantee",
+     "amount": "12",
+     "timing": "effective",
+     "may_overlap_with": null,
+     "source_ids": [
+      "S1"
+     ]
+    }
+   ],
+   "gaps": []
+  },
+  {
+   "entity_id": "fjord",
+   "name": "Fjord Capteurs",
+   "named": true,
+   "role": "operating",
+   "stake": {
+    "status": "calculated",
+    "shares_held": "1500000",
+    "shares_outstanding": "20000000",
+    "held_on": "2025-12-31",
+    "outstanding_on": "2026-02-15",
+    "source_ids": [
+     "S1",
+     "T1"
+    ]
+   },
+   "stake_value": "9",
+   "value_source_ids": [
+    "S1"
+   ],
+   "commitments": [],
+   "gaps": []
+  },
+  {
+   "entity_id": "aurore",
+   "name": "Aurore Données",
+   "named": true,
+   "role": "operating",
+   "stake": {
+    "status": "estimated",
+    "low": "3",
+    "high": "5",
+    "assumption": "Montant investi rapporté à une valorisation de presse comprise entre 100 et 170 M€.",
+    "source_ids": [
+     "P1"
+    ]
+   },
+   "stake_value": "5",
+   "value_source_ids": [
+    "S1"
+   ],
+   "commitments": [],
+   "gaps": []
+  },
+  {
+   "entity_id": "nordlys",
+   "name": "Nordlys Énergie",
+   "named": true,
+   "role": "operating",
+   "stake": {
+    "status": "conditional",
+    "condition": "Actions remises à la clôture de l'introduction en bourse.",
+    "source_ids": [
+     "T2"
+    ]
+   },
+   "stake_value": null,
+   "value_source_ids": [],
+   "commitments": [
+    {
+     "commitment_id": "g2",
+     "kind": "guarantee",
+     "amount": "55",
+     "timing": "conditional",
+     "may_overlap_with": null,
+     "source_ids": [
+      "S1"
+     ]
+    },
+    {
+     "commitment_id": "p1",
+     "kind": "prepayment",
+     "amount": "4",
+     "timing": "effective",
+     "may_overlap_with": null,
+     "source_ids": [
+      "T2"
+     ]
+    }
+   ],
+   "gaps": [
+    {
+     "field": "stake_value",
+     "searched": [
+      "investor_filing",
+      "investee_filing"
+     ],
+     "next_step": "investee_filing",
+     "owner": "Analyste",
+     "question": "Quel nombre d'actions figurera dans le prospectus définitif ?"
+    }
+   ]
+  },
+  {
+   "entity_id": "brume",
+   "name": "Brume Logistique",
+   "named": true,
+   "role": "operating",
+   "stake": {
+    "status": "not_published"
+   },
+   "stake_value": "3",
+   "value_source_ids": [
+    "S1"
+   ],
+   "commitments": [],
+   "gaps": [
+    {
+     "field": "stake",
+     "searched": [
+      "investor_filing",
+      "public_register"
+     ],
+     "next_step": "ask_company",
+     "owner": "Chargé de clientèle",
+     "question": "Quelle part du capital est détenue ?"
+    }
+   ]
+  },
+  {
+   "entity_id": "tiers",
+   "name": "Partenaires non nommés",
+   "named": false,
+   "role": "group_of_unnamed",
+   "stake": {
+    "status": "not_published"
+   },
+   "stake_value": null,
+   "value_source_ids": [],
+   "commitments": [
+    {
+     "commitment_id": "c1",
+     "kind": "capacity_purchase",
+     "amount": null,
+     "timing": "conditional",
+     "may_overlap_with": null,
+     "source_ids": [
+      "S1"
+     ]
+    }
+   ],
+   "gaps": [
+    {
+     "field": "identity",
+     "searched": [
+      "investor_filing",
+      "joint_release"
+     ],
+     "next_step": "ask_company",
+     "owner": "Chargé de clientèle",
+     "question": "Quels partenaires bénéficient de cet engagement ?"
+    },
+    {
+     "field": "stake",
+     "searched": [
+      "investor_filing",
+      "joint_release"
+     ],
+     "next_step": "ask_company",
+     "owner": "Chargé de clientèle",
+     "question": "Une participation accompagne-t-elle l'engagement ?"
+    },
+    {
+     "field": "stake_value",
+     "searched": [
+      "investor_filing",
+      "joint_release"
+     ],
+     "next_step": "ask_company",
+     "owner": "Chargé de clientèle",
+     "question": "Quelle valeur est inscrite au bilan ?"
+    },
+    {
+     "field": "commitment:c1",
+     "searched": [
+      "investor_filing",
+      "press"
+     ],
+     "next_step": "ask_company",
+     "owner": "Trésorerie",
+     "question": "Quel est le plafond de l'engagement ?"
+    }
+   ]
+  },
+  {
+   "entity_id": "sirius",
+   "name": "Sirius Holding",
+   "named": true,
+   "role": "holding",
+   "stake": {
+    "status": "not_held",
+    "source_ids": [
+     "T2"
+    ]
+   },
+   "stake_value": null,
+   "value_source_ids": [],
+   "commitments": [],
+   "gaps": []
+  },
+  {
+   "entity_id": "famille",
+   "name": "Boréal Participations",
+   "named": true,
+   "role": "holding",
+   "stake": {
+    "status": "not_held",
+    "source_ids": [
+     "S1"
+    ]
+   },
+   "stake_value": null,
+   "value_source_ids": [],
+   "commitments": [],
+   "gaps": []
+  }
+ ],
+ "links": [
+  {
+   "from_id": "aurore",
+   "to_id": "nordlys",
+   "kind": "lease",
+   "amount": null,
+   "percent": null,
+   "control": false,
+   "source_ids": [
+    "T2"
+   ]
+  },
+  {
+   "from_id": "sirius",
+   "to_id": "nordlys",
+   "kind": "ownership",
+   "amount": null,
+   "percent": "62",
+   "control": true,
+   "source_ids": [
+    "T2"
+   ]
+  },
+  {
+   "from_id": "sirius",
+   "to_id": "brume",
+   "kind": "ownership",
+   "amount": null,
+   "percent": "55",
+   "control": true,
+   "source_ids": [
+    "T2"
+   ]
+  },
+  {
+   "from_id": "sirius",
+   "to_id": "aurore",
+   "kind": "ownership",
+   "amount": null,
+   "percent": "12",
+   "control": false,
+   "source_ids": [
+    "P1"
+   ]
+  },
+  {
+   "from_id": "famille",
+   "to_id": "investor",
+   "kind": "ownership",
+   "amount": null,
+   "percent": "34",
+   "control": false,
+   "source_ids": [
+    "S1"
+   ]
+  }
+ ],
+ "scenarios": [
+  {
+   "scenario_id": "Défaut d'Aurore Données et de Nordlys Énergie",
+   "entity_ids": [
+    "aurore",
+    "nordlys"
+   ]
+  },
+  {
+   "scenario_id": "Toutes les expositions",
+   "entity_ids": [
+    "polaris",
+    "fjord",
+    "aurore",
+    "nordlys",
+    "brume",
+    "tiers"
+   ]
+  }
+ ]
+}

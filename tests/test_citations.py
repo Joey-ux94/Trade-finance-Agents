@@ -42,6 +42,16 @@ class Detection(unittest.TestCase):
             with self.subTest(figure=figure):
                 self.assertIn(("figure_without_source", 1), codes(f"Amount {figure} here\n[S1] [S2]" + LISTING))
 
+    def test_hidden_characters_cannot_hide_a_figure(self):
+        for text in ("Sales 5\u200b %", "Sales 5\u00ad %", "Sales \u202e% 5\u202c", "Sales 5\x08 %"):
+            with self.subTest(text=ascii(text)):
+                found = codes(text + "\nMargin 3 % [S1] [S2]" + LISTING)
+                self.assertIn(("hidden_characters", 1), found)
+        self.assertIn(("figure_without_source", 1), codes("Sales 5\u200b %\nMargin 3 % [S1] [S2]" + LISTING))
+
+    def test_ordinary_french_spacing_is_not_hidden(self):
+        self.assertEqual(codes("Ventes\t1\u202f200\u00a0M€ [S1] [S2]\r" + LISTING), [])
+
     def test_not_a_measured_figure(self):
         for text in ("Score 4/5, strong", "On 25 December 2026", "FY2027", "Section 7", "Agent 04", "Version 4.0.1"):
             with self.subTest(text=text):

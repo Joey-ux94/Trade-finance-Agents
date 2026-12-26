@@ -33,6 +33,10 @@ Prepare an internal decision brief and an interactive cockpit from public docume
 
 7. Before delivery run `scripts/check_sources.py` on the finished brief and on the visible text of the cockpit, one block per line. In a checkout it is `trade_finance/citations.py`. Every source beyond the supplied report must be listed and every figure with a unit must cite one. Fix each finding from the evidence, never by adding an unsupported reference. If it cannot run, check by hand and say so.
 
+## Map partner exposure
+
+When filings disclose equity stakes, guarantees, prepayments or customer financing, apply `prompts/22_EXPOSURE_NETWORK_AGENT.md` before 05 and run `scripts/exposure.py`. Search the listed places before recording a gap. Show each stake with its evidence status, never as a bare percentage. Trace the holding companies and who controls them. Then run `scripts/exposure_impact.py` to state what the map changes for each trade finance area. Keep cash calls and lost value separate. The map cannot change a decision.
+
 ## Extend a review with V4
 
 - When given a public SEC Company Facts export, use 21 and the packaged `scripts/companyfacts.py` before 01. Check the accession, period, units and concepts against the filing. Withhold ambiguous trade balances. No automated download is required.

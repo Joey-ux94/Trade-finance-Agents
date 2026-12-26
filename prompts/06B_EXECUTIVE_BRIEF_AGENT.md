@@ -82,6 +82,8 @@ Rules:
 - Direct exposure only if evidenced in the data model;
 - "What it changes for us" is the trade finance implication in one sentence.
 
+When Agent `22_EXPOSURE_NETWORK_AGENT.md` ran, add one line on the largest partner exposure, its trigger, the coverage percentage and the number of unknown amounts. Present cash calls and lost value separately.
+
 ### 4.5 Data quality — read this before using the cockpit
 
 Three headline indicators, each with a plain-language interpretation:

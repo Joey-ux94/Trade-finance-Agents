@@ -61,8 +61,13 @@ def check_sources(document, source_registry, supplied_report_ids):
     if not isinstance(document, str) or not document.strip():
         raise ValueError("expected document text")
     titles = _registry(source_registry, supplied_report_ids)
-    lines = [unicodedata.normalize("NFKC", line) for line in document.split("\n")]
-    findings, cited, listed = [], set(), set()
+    lines, findings, cited, listed = [], [], set(), set()
+    for number, raw in enumerate(document.split("\n"), 1):
+        # Invisible marks can split a figure so that it escapes the check. Report them, then read the line without them.
+        line = "".join(ch for ch in raw if unicodedata.category(ch) not in ("Cc", "Cf", "Cs", "Zl", "Zp") or ch in "\t\r")
+        if line != raw:
+            findings.append(("hidden_characters", number))
+        lines.append(unicodedata.normalize("NFKC", line))
     heading = None  # A heading with a figure must be sourced by the next block.
     for number, line in enumerate(lines, 1):
         if not line.strip():
