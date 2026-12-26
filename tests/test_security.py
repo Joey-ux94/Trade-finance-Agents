@@ -2,12 +2,14 @@
 
 import json
 import os
+import re
 import stat
 import unittest
 from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from scripts import build_skill
 from scripts.replay_public import _read_export
@@ -65,6 +67,39 @@ class InputPolicyTests(unittest.TestCase):
         packet["source_registry"][0]["legal_status_estimate"] = "Unverified"
         with self.assertRaises(ValueError):
             challenge(packet, result, case["controls"])
+
+
+class PublicRepositoryTests(unittest.TestCase):
+    """Everything here is public. A client file, a contact or a private path must fail before it is published."""
+
+    ROOT = Path(__file__).resolve().parents[1]
+    PRIVATE = re.compile(
+        r"[A-Za-z0-9._%+-]+@(?!(?:[a-z0-9-]+\.)*example(?:\.(?:com|org|net))?\b)[A-Za-z0-9-]+\.[A-Za-z]{2,}"
+        r"|/(?:home|Users)/(?!runner)[A-Za-z0-9._-]+|[A-Z]:\\\\?Users"
+        r"|\b[A-Z]{2}[0-9]{2}(?: ?[A-Z0-9]{4}){4,7}\b|(?:\+|\b00)[1-9][0-9](?:[ .-]?[0-9]){8,10}\b")
+
+    def files(self):
+        for folder in ("", "examples", "prompts", "schemas", "scripts", "tests", "trade_finance", "templates"):
+            yield from (p for p in (self.ROOT / folder).iterdir()
+                        if p.is_file() and p.suffix in (".md", ".py", ".json", ".html", ".txt", ".lock"))
+
+    def test_no_contact_account_or_private_path(self):
+        for bad in ("jean.dupont@banque.fr", "/home/jean/dossier", "/Users/jean", "FR76 3000 6000 0112 3456 7890 189", "+33 6 12 34 56 78"):
+            with self.subTest(bad=bad):
+                self.assertRegex(bad, self.PRIVATE)
+        for path in self.files():
+            if path.name == Path(__file__).name:
+                continue
+            with self.subTest(path=path.name):
+                self.assertEqual(self.PRIVATE.findall(path.read_text(encoding="utf-8")), [])
+
+    def test_office_templates_carry_no_author_or_company(self):
+        for path in (self.ROOT / "templates").glob("*.[px][pl][ts]x"):
+            with self.subTest(path=path.name), ZipFile(path) as archive:
+                for name in (n for n in archive.namelist() if n.startswith("docProps/")):
+                    text = archive.read(name).decode("utf-8")
+                    found = re.findall(r"<(?:dc:creator|cp:lastModifiedBy|Company|Manager)>([^<]+)<", text)
+                    self.assertLessEqual(set(found), {"Walnut Exporter"})
 
 
 class FilePolicyTests(unittest.TestCase):

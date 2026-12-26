@@ -73,7 +73,8 @@ Refreshable on demand:
 - geopolitical risks;
 - sector news;
 - OSINT warning signals;
-- new public registry filings where available.
+- new public registry filings where available;
+- control chain, role and official site of each company in the ownership view.
 
 ## 6. Delta analysis required
 

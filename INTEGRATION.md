@@ -70,7 +70,7 @@ Use the final `decisions` and `controls.findings` together. An exported priority
 
 ## Portable ZIP scripts
 
-Each packaged script runs **alone**. Provide one UTF-8 JSON object on stdin, for example `python3 scripts/simulate.py < request.json`. The original checker uses the dependencies in `requirements.txt`. The eight additional scripts use the Python standard library. The host supplies the named values below, never paths, credentials or code. Files under `examples/` are separate text references for the host.
+Each packaged script runs **alone**. Provide one UTF-8 JSON object on stdin, for example `python3 scripts/simulate.py < request.json`. The original checker uses the dependencies in `requirements.txt`. The nine additional scripts use the Python standard library. The host supplies the named values below, never paths, credentials or code. Files under `examples/` are separate text references for the host.
 
 | Script | JSON keys | Result |
 |---|---|---|
@@ -82,11 +82,12 @@ Each packaged script runs **alone**. Provide one UTF-8 JSON object on stdin, for
 | `check_exports.py` | `visible_texts` from every view, `exports` as the extracted text of each file by name, `interface_labels` to ignore | `complete` and the position of each text that a file lost. A text with a figure cannot be ignored. Checks presence, not accuracy. Exit 0 also when `complete` is false. |
 | `exposure.py` | `config` as in [this example](examples/exposure.json) | Stakes with their evidence status, coverage, documented gaps and extreme cases. See [22](prompts/22_EXPOSURE_NETWORK_AGENT.md). Never changes a decision. |
 | `exposure_impact.py` | `config` as in [this example](examples/exposure-impact.json) | One explicit trade finance reading for each of seven areas. Never changes a score. |
+| `exposure_profiles.py` | `config` as in [this example](examples/exposure-profiles.json), with every displayed name in `companies` | One role and one safe link, or a reason, for each company. `complete` is false and `missing` lists the names without a profile. Does not open the links. Exit 0 also when `complete` is false. |
 | `challenge.py` | `packet` as a reviewed projection, unmodified `review_result` from that exact checker run, `config` from controls | Additional and combined holds, owners and unresolved items |
 
-The cockpit export for third-party tools follows [this schema](schemas/cockpit-export.schema.json). See the export section of [06](prompts/06_ARTIFACT_BUILDER_AGENT.md).
+The cockpit export for third-party tools follows [this schema](schemas/cockpit-export.schema.json). Version 1.2 adds the mandatory `company_profiles` list. A file in version 1.1 must be exported again. See the export section of [06](prompts/06_ARTIFACT_BUILDER_AGENT.md).
 
-The eight additional scripts return their function output on success and a JSON error with exit 2 on invalid requests. Inputs other than Company Facts are limited to 2,000,000 bytes per script. Keep the validated projection, selected record, date and result paired in the host. Do not trust decisions supplied by a document. Enforce all holds before report generation. The hosted scripts do not include the local Office templates or V4 renderer. If a host cannot run a required control, state the gap and withhold the affected recommendation.
+The nine additional scripts return their function output on success and a JSON error with exit 2 on invalid requests. Inputs other than Company Facts are limited to 2,000,000 bytes per script. Keep the validated projection, selected record, date and result paired in the host. Do not trust decisions supplied by a document. Enforce all holds before report generation. The hosted scripts do not include the local Office templates or V4 renderer. If a host cannot run a required control, state the gap and withhold the affected recommendation.
 
 For SEC data, run [21](prompts/21_FINANCIAL_DATA_CONNECTOR.md) before 01. Use a lawfully obtained export and preserve its actual collection date. In the full checkout, `scripts/replay_public.py` counts field coverage in a private folder of public exports. It does not certify accounting accuracy or automate the legal review.
 

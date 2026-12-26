@@ -35,7 +35,7 @@ Prepare an internal decision brief and an interactive cockpit from public docume
 
 ## Map partner exposure
 
-When filings disclose equity stakes, guarantees, prepayments or customer financing, apply `prompts/22_EXPOSURE_NETWORK_AGENT.md` before 05 and run `scripts/exposure.py`. Search the listed places before recording a gap. Show each stake with its evidence status, never as a bare percentage. Trace the holding companies and who controls them. Then run `scripts/exposure_impact.py` to state what the map changes for each trade finance area. Keep cash calls and lost value separate. The map cannot change a decision.
+When filings disclose equity stakes, guarantees, prepayments or customer financing, apply `prompts/22_EXPOSURE_NETWORK_AGENT.md` before 05 and run `scripts/exposure.py`. Search the listed places before recording a gap. Show each stake with its evidence status, never as a bare percentage. Trace the holding companies and who controls them. Then run `scripts/exposure_impact.py` to state what the map changes for each trade finance area. In every analysis, explain what each displayed company is for and link its official site, or say why there is none. Run `scripts/exposure_profiles.py` and deliver only when it reports `complete`. Keep cash calls and lost value separate. The map cannot change a decision.
 
 ## Extend a review with V4
 

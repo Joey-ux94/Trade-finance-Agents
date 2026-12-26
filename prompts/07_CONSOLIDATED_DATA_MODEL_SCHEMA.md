@@ -294,6 +294,18 @@ type LegalEntityItem = {
   confidence: ConfidenceLabel;
 };
 
+// One per company shown in the ownership view, with the investor. See 22, step 6.
+type CompanyProfile = {
+  name: string;
+  purpose: string | null;
+  basis: "fact" | "inference" | null;
+  question: string | null;
+  websiteStatus: "official" | "related" | "none_found" | "withheld" | "not_a_company";
+  websiteUrl: string | null;
+  websiteNote: string | null;
+  sourceRefs: string[];
+};
+
 type OpportunityItem = {
   id: string;
   rank: number;
@@ -458,6 +470,7 @@ type CockpitDataModel = {
   iranMiddleEastHeatmap: IranMiddleEastHeatmapCell[];
   osintItems: OSINTItem[];
   legalEntities: LegalEntityItem[];
+  companyProfiles: CompanyProfile[];
   opportunities: OpportunityItem[];
   dataEvidence: DataEvidenceItem[];
   disclosureGaps: DisclosureGapItem[];

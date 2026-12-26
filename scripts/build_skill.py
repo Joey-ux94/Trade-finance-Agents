@@ -23,7 +23,8 @@ PROMPTS = (
 )
 FILES = (
     "SKILL.md", "NOTICE.md", "INTEGRATION.md", "requirements.txt",
-    *(f"examples/{name}.json" for name in ("review", "scenarios", "peers", "controls", "exposure", "exposure-impact")),
+    *(f"examples/{name}.json" for name in ("review", "scenarios", "peers", "controls", "exposure", "exposure-impact",
+                                      "exposure-profiles")),
     *(f"prompts/{name}.md" for name in PROMPTS),
     *(f"schemas/{name}" for name in SCHEMAS), "schemas/cockpit-export.schema.json",
 )
@@ -122,6 +123,7 @@ def build(output):
     files["scripts/check_exports.py"] = tool("completeness", "check_exports")
     files["scripts/exposure.py"] = tool("exposure", "map_exposures")
     files["scripts/exposure_impact.py"] = tool("exposure_impact", "review_impacts")
+    files["scripts/exposure_profiles.py"] = tool("exposure_profiles", "review_profiles")
     if len(files) > 100 or sum(len(s.encode("utf-8")) for s in files.values()) > 5_000_000:
         raise ValueError("package exceeds Agensi agent upload limits")
     output.parent.mkdir(exist_ok=True, parents=True)
