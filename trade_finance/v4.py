@@ -18,16 +18,17 @@ from .review import _project, review
 from .scenarios import run_scenarios
 
 
+def _fixture(key):
+    path = Path(__file__).resolve().parents[1] / "examples" / f"{key}.json"
+    if path.resolve() != path or not path.is_file():
+        raise ValueError("expected a bundled demonstration file")
+    with path.open("rb") as source:
+        return load_json(source.read(MAX_BYTES + 1))
+
+
 def demo():
-    directory = Path(__file__).resolve().parents[1] / "examples"
-    example = {}
-    for key in ("review", "scenarios", "peers", "controls", "decision-inputs"):
-        path = directory / f"{key}.json"
-        if path.resolve() != path or not path.is_file():
-            raise ValueError("expected a bundled demonstration file")
-        with path.open("rb") as source:
-            example[key.replace("-", "_")] = load_json(source.read(MAX_BYTES + 1))
-    return example
+    return {key.replace("-", "_"): _fixture(key)
+            for key in ("review", "scenarios", "peers", "controls", "decision-inputs")}
 
 
 def _profiles(analysis, peers, controls, decisions, products, bridge):
@@ -192,12 +193,21 @@ def _write_private(directory, files):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo", action="store_true", help="use only the built-in synthetic case")
-    parser.add_argument("--output", choices=["json", "html", "office", "bundle"], default="json")
+    parser.add_argument("--output", choices=["json", "html", "office", "bundle", "md", "ceo", "md-json", "ceo-json"], default="json")
     parser.add_argument("--directory", type=Path, help="new directory for office or bundle outputs")
     args = parser.parse_args()
     if (args.output in ("office", "bundle")) != (args.directory is not None):
         parser.error("use --directory only and always with office or bundle")
     try:
+        audience = args.output.split("-")[0]
+        if audience in ("md", "ceo"):
+            from .committee import brief, demo_case
+            from .committee_view import render_brief
+            data = demo_case(audience) if args.demo else load_json(sys.stdin.buffer.read(MAX_BYTES + 1))
+            result = brief(data, audience)
+            print(json.dumps(result, allow_nan=False) if args.output.endswith("-json")
+                  else render_brief(result, synthetic=args.demo))
+            return
         data = demo() if args.demo else load_json(sys.stdin.buffer.read(MAX_BYTES + 1))
         if args.directory is not None:
             export(data, args.directory, bundle=args.output == "bundle", synthetic=args.demo)

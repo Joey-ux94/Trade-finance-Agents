@@ -16,11 +16,12 @@ from trade_finance.direction import direction_view
 from trade_finance.peers import benchmark
 from trade_finance.review import review
 from trade_finance.scenarios import run_scenarios
+from trade_finance.steering import simulate_plan, _SCOPE
 
 
 TOOLS = {
     "decision_bridge": decision_bridge, "simulate": run_scenarios, "benchmark": benchmark, "challenge": challenge,
-    "companyfacts": from_companyfacts, "direction": direction_view,
+    "companyfacts": from_companyfacts, "direction": direction_view, "steering": simulate_plan,
 }
 
 
@@ -44,7 +45,7 @@ class PortableTests(unittest.TestCase):
             with ZipFile(archive) as package:
                 cls.runners = {key: package.read(f"scripts/{key}.py") for key in TOOLS}
                 cls.fixtures = {key: json.loads(package.read(f"examples/{key}.json"))
-                                for key in ("review", "peers", "scenarios", "controls", "decision-inputs")}
+                                for key in ("review", "peers", "scenarios", "controls", "decision-inputs", "plan-md", "plan-ceo")}
 
     def invoke(self, name, payload, *, invalid=False):
         with TemporaryDirectory() as directory:
@@ -66,6 +67,8 @@ class PortableTests(unittest.TestCase):
         packet = self.fixtures["review"]
         record = packet["working_capital"][0]
         requests = {
+            "steering": {"audience": "ceo", "perimeter": {k: self.fixtures["plan-ceo"][k] for k in _SCOPE},
+                         "plan": self.fixtures["plan-ceo"]},
             "decision_bridge": {"working_capital_record": record},
             "direction": {"working_capital_record": record, "decision_inputs": self.fixtures["decision-inputs"],
                           "opportunities": [{"opportunity_id": "O1", "product": "Receivables Finance", "priority": "A",
@@ -80,6 +83,16 @@ class PortableTests(unittest.TestCase):
                 args = requests[name]
                 self.assertLess(len(self.runners[name]), 20_000)
                 self.assertEqual(self.invoke(name, json.dumps(args).encode()), function(**args))
+
+    def test_standalone_economics_is_calculation_only(self):
+        plan = self.fixtures["plan-md"]
+        request = {"audience": "md", "perimeter": {k: plan[k] for k in _SCOPE}, "plan": plan}
+        response = self.invoke("steering", json.dumps(request).encode())
+        self.assertEqual(response, simulate_plan(**request))
+        self.assertNotIn("ranked_ids", response["simulation"])
+        self.assertFalse(response["external_action_authorized"])
+        request["plan"] = dict(plan, currency="secret-value")
+        self.invoke("steering", json.dumps(request).encode(), invalid=True)
 
     def test_challenge_rechecks_source_date_in_isolation(self):
         packet = json.loads(json.dumps(self.fixtures["review"]))

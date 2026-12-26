@@ -1,5 +1,5 @@
 # EXECUTIVE EXPORT
-# Version 4.0.0
+# Version 4.1.0
 
 Produce only the requested internal formats. Freeze the reviewed snapshot after 19. A new source or changed assumption requires a new run. Deliver synthetic examples only when requested. Preserve period, unit, currency, scope, source IDs, proxies, unresolved findings and the actual evidence cutoff. Do not copy raw contracts, logs, hidden signals or meeting scripts into exports.
 
@@ -47,3 +47,13 @@ Keep the first view out of any file meant for the company. It shows the bank's i
 For a workbook keep assumptions editable and calculations traceable. For slides show the selected scenario and an alternative separately from a hypothetical draw. A draw must never be labelled available or summed with an operating sensitivity. Preserve nulls. Require a professional review of the contractual and accounting treatment.
 
 In a local checkout use the V4 command in INTEGRATION.md. For a hosted skill without the local exporter, supply the tables and decision text in the requested language, or use a permitted native Office host if available. State which files were actually created. Never claim a binary export from text alone. No publication or distribution.
+
+
+## Separate committee projections
+
+Use the full review as bank-only working material. In the local engine select `--output md` or `--output ceo` before rendering. Keep the projections separate even when the recipient asks for only one tab. A hidden panel discloses its data.
+
+- MD. Show the common horizon, revenue required to break even, net contribution after funding, operating cost and expected loss, capital charge and economic profit. Reconcile each opportunity and flow against the controls. Keep every held, monitoring, rejected, unsupported or below-threshold file out of the shortlist. Reserve timing and pricing for independent review.
+- CEO and DG. Compare payment now, deferral and no payment in two separate 13-week paths. Name the first breach, minimum balance, margin and maximum modelled spend. If either path breaches before adding the spend, address the underlying gap first. Test contractual cost, cash restrictions and intraperiod risk. Missing weekly data prevent a forecast.
+
+Use the reviewed perimeter in `scripts/steering.py` for portable arithmetic only. Do not submit confidential information. Never infer a missing plan from published balances or use an example to complete an actual case.

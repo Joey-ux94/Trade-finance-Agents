@@ -308,7 +308,7 @@ Dans le cas fictif, le BFR commercial passe de 57 à 65 M€ en 2025. Une réduc
 
 ### Dossier réel
 
-Retirer `--demo` et transmettre sur l’entrée standard un objet JSON privé avec quatre clés obligatoires et une clé facultative, par exemple via `python3 -m trade_finance.v4 < ../prive/analyse.json`.
+Retirer `--demo` et transmettre sur l’entrée standard un objet JSON privé avec quatre clés obligatoires et deux clés facultatives, par exemple via `python3 -m trade_finance.v4 < ../prive/analyse.json`.
 
 | Clé | Contenu attendu |
 |---|---|
@@ -326,6 +326,14 @@ Pour le CFO, l’effet mécanique correspond à l’opposé de la variation du B
 Utiliser les références de dépôt et les hypothèses propres au dossier. Les chiffres fictifs ne complètent jamais des données manquantes. Si un contrôle échoue, écarter les résultats concernés jusqu’à correction. Sans outil d’exécution, préciser les vérifications effectuées manuellement et celles restant à faire. Ne jamais présenter une simulation comme une liquidité disponible.
 
 ---
+
+### Notes distinctes du comité de direction
+
+La version 4.1.0 ajoute les sorties HTML `--output md` pour la banque et `--output ceo` pour la direction générale. Les variantes `md-json` et `ceo-json` reprennent chacune le même périmètre que leur note. Les fichiers complets du cockpit et du comité demeurent réservés à la banque.
+
+Dans la démonstration fictive, la piste O1 reste suspendue malgré un bénéfice économique supérieur. O2 dépasse le seuil interne. O3 reste en dessous. Côté entreprise, décaler de la deuxième à la huitième semaine une dépense de 7 M€ fait évoluer la marge minimale sous tension de −2 à +3 M€. Le coût du report et le risque en cours de semaine doivent encore être instruits.
+
+Ces sorties acceptent un dossier V4 sans `bank_terms` et, si disponibles, les hypothèses du champ `plan`. Le [contrat des notes](INTEGRATION.md#committee-briefs) précise les justificatifs et le périmètre. Sans hypothèses chiffrées, les calculs concernés restent indisponibles.
 
 ## 9. Versioning et workspace
 

@@ -2,9 +2,11 @@
 
 ## Périmètre
 
-La version 4.0.1 renforce le traitement de données publiques, les scripts autonomes et les exports locaux. Elle conserve les versions des contrats JSON. Les tests portent sur le code et sur des scénarios simulés. Ils ne constituent ni un pentest d’infrastructure ni une certification de l’hôte, de la place de marché ou du modèle de langage.
+La version 4.1.0 renforce le traitement de données publiques, les scripts autonomes et les exports locaux. Elle conserve les versions des contrats JSON. Les tests portent sur le code et sur des scénarios simulés. Ils ne constituent ni un pentest d’infrastructure ni une certification de l’hôte, de la place de marché ou du modèle de langage.
 
 La carte locale contrôle les références entre fichiers et refuse les entrées absentes, non régulières ou liées symboliquement en dernier composant. Elle limite les styles à la feuille intégrée et supprime les liens sortants en mode documentaire. La forme d’une adresse ne garantit ni l’identité du site ni sa destination après redirection. Les contrôles de présence détectent certaines substitutions explicites d’unités. Une revue comptable reste nécessaire, notamment pour les données numériques sans unité. Traiter les PDF comme des pièces non fiables et vérifier les outils de lecture séparément.
+
+Les notes de direction sont calculées séparément. La sortie `ceo` utilise une sélection explicite des faits financiers et écarte les données commerciales, les marges et les objections de la banque. La sortie `md` reste réservée à cette dernière. Le cockpit complet, le JSON V4 et les diapositives demeurent internes à la banque. Le choix du format ne vérifie ni le destinataire ni le contenu des titres de sources. Contrôler les droits de lecture du stockage et le contenu avant toute diffusion. Utiliser uniquement des hypothèses publiques ou fictives dans une skill hébergée.
 
 ## Contrôles et risques résiduels
 

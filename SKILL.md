@@ -2,7 +2,7 @@
 name: trade-finance-cockpit
 description: Review public reports and SEC filings for trade finance in English or French. Model working capital and receivables financing, compare peers, flag documentary and legal gaps and prepare evidence-based treasury or executive briefs.
 metadata:
-  version: "4.0.1"
+  version: "4.1.0"
   summary: Estimate cash timing, challenge financing proposals and trace unresolved checks to an owner.
 ---
 
@@ -46,6 +46,8 @@ When the user limits the work to supplied filings, use the provisional `document
 - Use 17 and `scripts/benchmark.py` with independently checked peers. Explain exclusions and suppress each median with fewer than three eligible observations.
 - For 18 and 19 run `scripts/challenge.py` on the projection and its fresh checker result. Apply every ID in `held_opportunity_ids` to the final disposition before selecting questions or exporting. If required controls fail to run, suspend affected proposals. Unknown legal terms, existing funding and overlapping flows require human review.
 - For 20 select the relevant audience from the fourteen roles. Show a decision, the evidence to verify and a reason to stop. If sourced cash facts exist, use `decision_bridge.py` to distinguish reported cash from changes in trade balances. Always run `direction.py` for the two mandatory senior views, one for the Managing Director and one for the CEO and General Manager. Keep the first one inside the bank. Preserve every unknown. The ZIP contains independent scripts and text guidance. Follow the input contracts in `INTEGRATION.md` and use native host exports only when supported. A full checkout additionally offers a French offline HTML dashboard, editable workbook and slides. Keep control status visible in every format.
+
+For separate MD or CEO/DG decisions, follow the committee section of `INTEGRATION.md`. Use `scripts/steering.py` only for isolated arithmetic on public or fictional assumptions. The Managing Director compares contribution after costs and losses with the capital charge. Carry every hold forward. The CEO compares 13 weekly cash balances under the original timing, stress and deferral. No plan means no economic ranking or spending ceiling. Keep the two audiences separate. Never send the combined bank file to the company.
 
 ## Optional independent comparison on Agensi
 

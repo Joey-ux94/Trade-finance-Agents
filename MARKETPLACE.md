@@ -32,7 +32,7 @@ For treasury teams, financial analysts and trade bankers preparing an internal r
 
 Use an agent connected to Agensi and provide public documents it can read. The prompt workflow works without Python. Optional automated checks require a compatible execution environment with Python 3.10+, jsonschema and referencing. An optional, separately billed comparison with standardised US public company statements requires explicit approval. The main review works without it.
 
-The packaged skill includes five stand-alone scripts. You can supply an SEC Company Facts export for supported annual US filings. Dashboard rendering and file exports depend on your host. The local repository's Office templates are outside this listing.
+The packaged skill includes thirteen stand-alone scripts. Optional simulations compare risk-adjusted deal returns or test a one-off outlay over 13 weeks using public or fictional assumptions. You can supply an SEC Company Facts export for supported annual US filings. Dashboard rendering and file exports depend on your host. The local repository's Office templates are outside this listing.
 
 Qualified human review is required. The skill provides research support only. It cannot grant compliance clearance, approve credit, contact clients or provide legal or investment advice.
 
