@@ -58,7 +58,7 @@ Maximum 5 bullets. Each bullet is one plain-language sentence a banker could say
 Two short blocks, from `scripts/direction.py` and the rules of `20_EXECUTIVE_EXPORT.md`:
 
 - **Managing Director (bank only)** — where the team works first, the order of magnitude, the first owner to answer and when to stop;
-- **CEO and General Manager** — what is left after investment, shareholders and acquisitions, the strongest internal lever, and one trade-off with its two options.
+- **CEO and General Manager** — what is left after investment, acquisitions, stakes in other companies and shareholders, the strongest internal lever, and one trade-off with its two options.
 
 If an amount is missing, name it and give no verdict. Remove the first block from any version meant for the company.
 

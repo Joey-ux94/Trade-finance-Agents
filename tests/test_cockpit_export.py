@@ -21,6 +21,15 @@ class ExportContract(unittest.TestCase):
         Draft202012Validator.check_schema(SCHEMA)
         self.assertEqual(list(self.check.iter_errors(self.data)), [])
 
+    def test_each_standard_view_can_carry_a_headline(self):
+        views = SCHEMA["properties"]["headlines"]["items"]["properties"]["view"]["enum"]
+        self.assertIn("direction", views)
+        self.assertEqual(views, SCHEMA["properties"]["view_notes"]["items"]["properties"]["view"]["enum"])
+        self.data["headlines"] = [{"view": view, "text": "Une phrase"} for view in views]
+        self.assertEqual(list(self.check.iter_errors(self.data)), [])
+        self.data["headlines"].append({"view": "autre", "text": "Une phrase"})
+        self.assertNotEqual(list(self.check.iter_errors(self.data)), [])
+
     def test_unsafe_changes_are_refused(self):
         changes = {
             "hold sent to a client": lambda d: d["diffusion"].update(client_ready=True),

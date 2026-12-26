@@ -110,6 +110,8 @@ Make every company name in the participations view selectable: in the network, t
 
 Place this section second, right after the dashboard. Let the reader choose the Managing Director or the CEO and General Manager. Open each view with one sentence that states a decision, never with a count. Then show at most three blocks: the ranked files, the stake and the stop conditions for the Managing Director. For the CEO and General Manager, show the use of cash, the internal levers and the trade-offs. Mark the first view as reserved for the bank on screen and in every file. Repeat both views under `leadership` in JSON.
 
+Repeat the two decision sentences on the opening view, each with a button to its full view. A senior reader may open nothing else. In the bank view, name the next useful date with its source. Let the banker set the share and the margin on the first file. Start at the whole balance and 0.10%, never at an estimated share or price. Print each view on its own page so that the bank page can be removed.
+
 ### Print and export
 
 Offer four one-click actions on every view and show the file format on each button:

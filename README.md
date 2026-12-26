@@ -12,7 +12,7 @@ The optional V4 engine produces a French dashboard, editable Excel model, six Po
 
 Each internal opportunity file pairs direct evidence and its locator with a possible objection, the parties to verify, the missing documents and the teams reviewing holds. Optional [cash flow facts](INTEGRATION.md#v4-in-a-local-checkout) help reconcile movements in receivables, stocks and payables with the reported cash effect. An unexplained difference calls for review.
 
-Two decision boards open the report. The **Managing Director** sees which file deserves the team first, the published balance at stake, the annual income for each 0.10% of margin, the first owner to unblock it and when to stop. The **CEO and General Manager** see what is left after investment, shareholders and acquisitions, the value of one day of collection, and each trade-off in days. Neither board can release a hold.
+Two decision boards open the report. The **Managing Director** sees which file deserves the team first, the published balance at stake, the annual income for each 0.10% of margin, the first owner to unblock it and when to stop. The **CEO and General Manager** see what is left after investment, acquisitions, stakes in other companies and shareholders, the value of one day of collection, and each trade-off in days. Neither board can release a hold.
 
 From a checkout with the dependencies below, run the fictitious case in a **new private folder**.
 
