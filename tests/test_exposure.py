@@ -64,6 +64,69 @@ class Case(unittest.TestCase):
         self.assertNotIn(CANARY, str(caught.exception))
 
 
+class DocumentReview(Case):
+    def setUp(self):
+        super().setUp()
+        self.gaps = [gap for row in self.data["entities"] for gap in row["gaps"]]
+        for gap in self.gaps:
+            gap.update(searched=["investor_filing"], next_step="public_register")
+
+    def test_one_filing_requires_explicit_mode_and_preserves_every_gap(self):
+        self.refuse("two different")
+        self.data["document_only"] = False
+        self.refuse("two different")
+        self.data["document_only"] = True
+        result, _ = self.run_map()
+        self.assertTrue(result["requires_review"])
+        self.assertIs(result["external_action_authorized"], False)
+        self.assertEqual(result["gap_count"], len(self.gaps))
+        page = self.page()
+        self.assertIn("Carte provisoire", page)
+        self.assertNotIn('href="https:', page)
+        self.assertNotIn("unsafe-inline", page)
+        self.assertNotIn(" style=", page)
+        self.assertIn('content="no-referrer"', page)
+
+    def test_gap_cannot_reuse_filing_or_claim_other_searches(self):
+        self.data["document_only"] = True
+        self.gaps[0]["next_step"] = "investor_filing"
+        self.refuse("document-only")
+        self.gaps[0].update(next_step="public_register", searched=["investor_filing", "press"])
+        self.refuse("document-only")
+
+    def test_flag_is_strictly_boolean(self):
+        for flag in (1, 0, "yes", None, {}, []):
+            self.data["document_only"] = flag
+            self.refuse("document_only")
+
+    def test_duplicate_scenario_is_ambiguous(self):
+        self.data["document_only"] = True
+        self.data["scenarios"].append(deepcopy(self.data["scenarios"][0]))
+        self.refuse("duplicate scenario")
+
+    def test_review_from_another_map_is_refused(self):
+        self.data["document_only"] = True
+        for key in ("entity_ids", "source_ids"):
+            self.impact = deepcopy(IMPACT)
+            self.impact[key].append("other")
+            self.impact["impacts"][0][key].append("other")
+            with self.assertRaisesRegex(ValueError, "different exposure"):
+                self.page()
+
+    def test_cli_rejects_missing_linked_and_invalid_inputs_privately(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "link").symlink_to(ROOT / "examples/exposure.json")
+            (folder / "bad").write_text(CANARY)
+            for path in (folder / "link", folder / CANARY, folder / "bad", folder):
+                result = subprocess.run([sys.executable, "-m", "trade_finance.exposure_view", path,
+                                         "examples/exposure-impact.json", "examples/exposure-profiles.json"],
+                                        cwd=ROOT, capture_output=True)
+                self.assertEqual((result.returncode, result.stdout), (2, b""))
+                for word in (CANARY, tmp, "Traceback"):
+                    self.assertNotIn(word.encode(), result.stderr)
+
+
 class Evidence(Case):
     def test_each_status_has_its_own_label_and_line(self):
         _, rows = self.run_map()
@@ -349,6 +412,12 @@ class Profiles(Case):
             self.page()
 
     def test_unsafe_addresses_are_refused(self):
+        original = deepcopy(self.profiles)
+        row = next(p for p in self.profiles["profiles"] if p["website"].get("url"))
+        row["website"]["url"] = "https://sub.bit.ly/example"
+        with self.assertRaises(ValueError):
+            review_profiles(self.profiles)
+        self.profiles = original
         site = self.one("Polaris Outillage")["website"]
         for url in BAD_URLS:
             site["url"] = url

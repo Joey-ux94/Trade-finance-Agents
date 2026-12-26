@@ -52,6 +52,10 @@ def _labels(result, record, synthetic):
         sources = f'{len(base["source_ids"])} références dans le dossier JSON'
     sales = "ventes à crédit" if record.get("credit_sales") is not None else "CA (approximation)"
     purchases = "achats à crédit" if record.get("credit_purchases") is not None else "achats (approximation)"
+    if record.get("purchases") is None and record.get("credit_purchases") is None:
+        purchases = "achats indisponibles"
+    if record.get("credit_sales") is None and record.get("revenue") is None:
+        sales = "ventes indisponibles"
     names = [_SCENARIOS.get(v["scenario_id"], v["scenario_id"]) for v in cases[:2]]
     first = names[0] if cases else "non fourni"
     checks = dg["findings"]

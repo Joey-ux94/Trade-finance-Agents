@@ -1,16 +1,19 @@
 """Render an exposure map as one static French page. No scripts, no remote content."""
 
 import argparse
+import os
+import stat
 import sys
 from base64 import b64encode
-from decimal import Decimal
+from decimal import Decimal, DecimalException
 from hashlib import sha256
 from html import escape
 from math import cos, pi, sin, sqrt
+from pathlib import Path
 
 from .exposure import map_exposures
 from .exposure_impact import review_impacts
-from .exposure_profiles import review_profiles
+from .exposure_profiles import _site, review_profiles
 from .intake import MAX_BYTES, load_json
 
 _MAX_NODES = 16
@@ -36,19 +39,24 @@ _CSS = """
 main{max-width:1180px;margin:auto;padding:28px 16px;display:grid;gap:16px}h1{font-size:30px;line-height:1.15;margin:0}h2{font-size:19px;margin:0 0 12px}p{margin:0}
 section{background:var(--p);border:1px solid var(--r);border-radius:14px;padding:20px;overflow-x:auto}svg{display:block;width:100%;min-width:620px;height:auto}
 .m{color:var(--mut)}.s{font-size:14px}.k{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:10px}.k i{display:inline-block;width:26px;border-top:3px solid var(--blue);margin-right:8px;vertical-align:middle}
-.bar{height:12px;border-radius:6px;background:var(--r);overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;background:var(--teal)}
+.bar{display:block;width:100%;height:12px;margin:10px 0;accent-color:var(--teal)}
+.k i.estimate{border-top-style:dashed}.k i.conditional{border-top-style:dotted}.k i.owed{border-color:var(--red)}.k i.holder{border-color:var(--gold)}
+h1,p,td{overflow-wrap:anywhere}td{unicode-bidi:isolate}
 table{width:100%;border-collapse:collapse;min-width:620px}th{text-align:left;color:var(--mut);font-weight:500;font-size:14px}th,td{padding:10px 12px 10px 0;border-bottom:1px solid var(--r);vertical-align:top}.n{text-align:right;white-space:nowrap}
 .gap{color:var(--gold)}.red{color:var(--red)}.teal{color:var(--teal)}a{color:inherit}a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}.co{text-decoration:underline dotted var(--gold);text-underline-offset:4px}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px}.card{border:1px solid var(--r);border-radius:12px;padding:16px;scroll-margin:16px;overflow-wrap:anywhere}.card:target{border-color:var(--gold)}.card h3{font-size:16px;margin:0 0 6px}.site{display:inline-flex;flex-wrap:wrap;gap:0 8px;align-items:center;min-height:44px;margin-top:10px;padding:8px 14px;border:1px solid var(--r);border-radius:12px;text-decoration:none}text{text-anchor:middle;font-size:15px}svg{fill:var(--ink)}.halo{stroke:#141618;stroke-width:5px;paint-order:stroke}
 """
 
-# Only this stylesheet applies. Bar widths need inline attributes, which cannot load anything.
+# No active content. Permit only the bundled stylesheet.
 _POLICY = ("default-src 'none'; base-uri 'none'; form-action 'none'; "
-           f"style-src 'sha256-{b64encode(sha256(_CSS.encode()).digest()).decode()}'; style-src-attr 'unsafe-inline'")
+           f"style-src 'sha256-{b64encode(sha256(_CSS.encode()).digest()).decode()}'; "
+           "style-src-attr 'none'; object-src 'none'; connect-src 'none'; frame-src 'none'")
 
 
-def _number(value, places=1):
+def _number(value, places=2):
     text = f"{Decimal(value):,.{places}f}".replace(",", "\u202f").replace(".", ",")
-    return text[: -places - 1] if places and text.endswith("," + "0" * places) else text
+    if Decimal(value) and not round(Decimal(value), places):
+        return format(Decimal(value), "f").rstrip("0").replace(".", ",")
+    return text.rstrip("0").rstrip(",") if places else text
 
 
 def _money(value, result):
@@ -169,7 +177,7 @@ def _web(result, anchors):
             f'fill="#111">Groupe</text></a>{"".join(nodes)}</svg>{more}')
 
 
-def _cards(profiles, anchors):
+def _cards(profiles, anchors, provisional):
     """One card per company. The link text shows the real host, so that nobody clicks blind."""
     cards = []
     for row in profiles:
@@ -178,11 +186,15 @@ def _cards(profiles, anchors):
                 f'<span class="gap">Rôle non trouvé. {escape(gap["question"])}</span>')
         if row["basis"] == "inference":
             role += ' <span class="gap s">Déduction</span>'
-        if site["url"]:
+        if site["url"] and not provisional:
+            if _site(site["url"])[1] != site["host"]:
+                raise ValueError("website host mismatch")
             label = "Site officiel" if site["owner"] is None else f'Site de {escape(site["owner"])}'
             link = (f'<a class="site" href="{escape(site["url"])}" target="_blank" rel="noopener noreferrer"><b>{label}</b>'
                     f'<span class="gap">{escape(site["host"])}</span></a>{_refs([site["source_id"]])}')
             link += "" if site["opened"] else '<p class="m s">Adresse vérifiée, contenu non relu.</p>'
+        elif site["url"]:
+            link = '<p class="m s">Lien désactivé en mode documentaire.</p>'
         else:
             reason = {"not_a_company": "Pas une société, donc pas de site.", "none_found": "Aucun site officiel trouvé. ",
                       "withheld": "Lien non proposé. "}[site["status"]]
@@ -205,6 +217,15 @@ def _anchors(result, profiles):
 def render(result, review, profiles):
     """Escape every supplied string. The inputs must come from map_exposures, review_impacts and review_profiles."""
     anchors = _anchors(result, profiles)
+    if result.get("external_action_authorized") is not False or review.get("score_change") is not None:
+        raise ValueError("expected an internal review")
+    ids = {e["entity_id"] for e in result["entities"]}
+    for row in review["impacts"]:
+        if set(row["entity_ids"]) - ids or set(row["source_ids"]) - result["sources"].keys():
+            raise ValueError("impact refers to a different exposure map")
+    provisional = result["document_only"]
+    banner = ('<p class="gap">Carte provisoire sur pièces fournies. Vérifications externes non réalisées. '
+              'Aucune action externe autorisée.</p>' if provisional else "")
 
     def link(name):
         return f'<a class="co" href="#{anchors[name]}">{escape(name)}</a>'
@@ -215,9 +236,9 @@ def render(result, review, profiles):
                                             "rapprocher."}[coverage["reason"]]
         bar = ""
     else:
-        share = (f"{_number(coverage['percent'])}\u00a0% des participations déclarées sont identifiées : "
+        share = (f"{_number(coverage['percent'], 1)}\u00a0% des participations déclarées sont identifiées : "
                  f"{_money(coverage['mapped'], result)} sur {_money(coverage['declared'], result)}.")
-        bar = f'<div class="bar"><i style="width:{Decimal(coverage["percent"]):.1f}%"></i></div>'
+        bar = f'<progress class="bar" aria-label="Couverture" max="100" value="{Decimal(coverage["percent"])}"></progress>'
     rows, gaps = [], []
     for entity in sorted(result["entities"], key=lambda e: (-_size(e), e["entity_id"])):
         stake = entity["stake"]
@@ -265,36 +286,47 @@ def render(result, review, profiles):
     th = lambda *names: head.format("".join(f"<th>{n}</th>" for n in names))
     return f"""<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="{_POLICY}">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="{_POLICY}">
 <title>Toile des participations</title><style>{_CSS}</style></head><body><main>
-<h1>Participations et engagements : {escape(result["investor"]["name"])}</h1>
+<h1>Participations et engagements · {escape(result["investor"]["name"])}</h1>{banner}
 <p class="m">Au {escape(result["as_of_date"])}. Usage interne. Cas extrêmes, pas des prévisions. Cette carte ne modifie aucune note et ne lève aucune suspension.</p>
 <section><h2>Ce que la carte couvre</h2><p>{share}</p>{bar}<p class="m s">{result["gap_count"]} information(s) manquante(s), détaillée(s) plus bas.</p></section>
-<section><h2>Toile</h2><p class="m s">Un clic sur un nom montre à quoi sert la société.</p>{_web(result, anchors)}<p class="k s"><span><i></i>Déclaré ou calculé</span><span><i style="border-top-style:dashed"></i>Estimation</span><span><i style="border-top-style:dotted"></i>Conditionnel ou non publié</span><span><i style="border-color:var(--red)"></i>Engagement à payer</span><span><i style="border-color:var(--gold)"></i>Holding</span><span class="gap">? Aucun montant connu</span></p></section>
+<section><h2>Toile</h2><p class="m s">Un clic sur un nom montre à quoi sert la société.</p>{_web(result, anchors)}<p class="k s"><span><i></i>Déclaré ou calculé</span><span><i class="estimate"></i>Estimation</span><span><i class="conditional"></i>Conditionnel ou non publié</span><span><i class="owed"></i>Engagement à payer</span><span><i class="holder"></i>Holding</span><span class="gap">? Aucun montant connu</span></p></section>
 <section><h2>Et si un partenaire ne paie plus ?</h2><table>{th("Cas extrême", "À payer, en vigueur", "À payer, conditionnel", "Valeur perdue", "À payer / liquidités")}<tbody>{"".join(cases)}</tbody></table><p class="m s">Liquidités : {_money(result["investor"]["liquidity"], result)}{_refs(result["investor"]["source_ids"])}</p></section>
 <section><h2>Ce que cela change pour le trade finance</h2><table>{th("Domaine", "Effet", "Pourquoi", "Question à poser")}<tbody>{impacts}</tbody></table><p class="m s">Aucune note ne change. Le besoin d’un partenaire exige un dossier et des contrôles séparés.</p></section>
 <section><h2>Holdings et contrôle</h2><table>{th("Détenteur", "Société détenue", "Part", "Contrôle")}<tbody>{owners}</tbody></table></section>
 <section><h2>Détail par société</h2><table>{th("Société", "Part", "Statut", "Valeur", "Engagements")}<tbody>{"".join(rows)}</tbody></table></section>
-<section><h2>À quoi sert chaque société</h2><div class="cards">{_cards(profiles["profiles"], anchors)}</div></section>
+<section><h2>À quoi sert chaque société</h2><div class="cards">{_cards(profiles["profiles"], anchors, provisional)}</div></section>
 <section><h2>Informations manquantes</h2><table>{th("Élément", "Déjà cherché dans", "Prochaine étape", "Question à poser", "Responsable")}<tbody>{"".join(gaps)}</tbody></table></section>
 <section><h2>Sources</h2><ul>{sources}</ul></section>
 </main></body></html>
 """
 
 
+def _read_input(path):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("expected a regular JSON file")
+
+    def opener(name, flags):
+        return os.open(name, flags | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+
+    with open(path, "rb", opener=opener) as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError("expected a regular JSON file")
+        return load_json(stream.read(MAX_BYTES + 1))
+
+
 def main():
     parser = argparse.ArgumentParser(description="Render a reviewed exposure map and its trade finance reading.")
-    parser.add_argument("exposure", type=argparse.FileType("rb"))
-    parser.add_argument("impact", type=argparse.FileType("rb"))
-    parser.add_argument("profiles", type=argparse.FileType("rb"))
+    parser.add_argument("exposure", type=Path)
+    parser.add_argument("impact", type=Path)
+    parser.add_argument("profiles", type=Path)
     args = parser.parse_args()
     try:
-        config, impact, profiles = (load_json(f.read(MAX_BYTES + 1)) for f in (args.exposure, args.impact, args.profiles))
+        config, impact, profiles = map(_read_input, (args.exposure, args.impact, args.profiles))
         page = render(map_exposures(config), review_impacts(impact), review_profiles(profiles))
-    except (ValueError, RecursionError) as exc:
-        text = str(exc) if type(exc) is ValueError else "invalid JSON input"
-        print(f"error: {text}", file=sys.stderr)
-        raise SystemExit(2) from None
+    except (ValueError, OSError, DecimalException, OverflowError, RecursionError):
+        parser.exit(2, "Check the three local inputs and their references. No map generated.\n")
     sys.stdout.write(page)
 
 

@@ -31,7 +31,7 @@ def _site(value):
         raise ValueError("unsafe address: use the plain https page without user, port, parameters or encoded characters")
     if host.rsplit(".", 1)[-1] in _LOCAL or set(path.split("/")) & {".", ".."}:
         raise ValueError("unsafe address: local host or relative path")
-    if host.removeprefix("www.") in _SHORT:
+    if any(host == short or host.endswith("." + short) for short in _SHORT):
         raise ValueError("unsafe address: a short link hides its destination")
     return value, host.removeprefix("www.")
 

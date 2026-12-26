@@ -46,6 +46,12 @@ class ChallengeTests(unittest.TestCase):
     def codes(self):
         return {f["code"] for f in self.check()["findings"]}
 
+    def test_challenge_rechecks_target_freshness_after_review(self):
+        checked = review(self.packet)
+        self.packet["source_registry"][0]["publication_date"] = "2020-02-01"
+        with self.assertRaisesRegex(ValueError, "freshness"):
+            challenge(self.packet, checked, self.config)
+
     def test_example_and_absent_controls_preserve_prior_hold(self):
         self.packet["compliance_findings"] = []
         self.config = json.loads((EXAMPLES / "controls.json").read_text())

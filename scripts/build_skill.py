@@ -1,7 +1,9 @@
 """Build the portable text-only skill with isolated, readable Python tools."""
 
 import ast
+import io
 import json
+import tokenize
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
@@ -43,6 +45,23 @@ def inline(name):
     return "\n".join(line for line in source.splitlines() if not line.startswith("from ."))
 
 
+def compact(source):
+    """Keep long scripts readable while omitting internal documentation in the ZIP."""
+    lines = source.splitlines()
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef)) and ast.get_docstring(node):
+            doc = node.body[0]
+            for i in range(doc.lineno - 1, doc.end_lineno):
+                lines[i] = ""
+    for token in tokenize.generate_tokens(io.StringIO(source).readline):
+        if token.type == tokenize.COMMENT and token.line.lstrip().startswith("#"):
+            lines[token.start[0] - 1] = ""
+    result = "\n".join(lines)
+    compile(result, "<portable>", "exec")
+    return result
+
+
 def standalone():
     # External dependencies apply only to the schema-based review script.
     parts = [inline("intake"), inline("amounts"), inline("treasury"), "SCHEMAS = {"]
@@ -60,7 +79,7 @@ def decision_helpers():
     """Share the exact same decision rules with the isolated challenge script."""
     source = read("trade_finance/review.py")
     names = ("BLOCK", "ESCALATE", "MANUAL", "MISSING", "STATUSES",
-             "_index", "_lookup", "_prioritise", "_findings", "_decision_context")
+             "_index", "_lookup", "_prioritise", "_findings", "_months", "_decision_context")
     nodes = {}
     for node in ast.parse(source).body:
         if isinstance(node, ast.FunctionDef):
@@ -109,7 +128,8 @@ def tool(module, function):
         f"run = {function}",
         ENTRYPOINT,
     ])
-    return "\n\n".join(parts)
+    source = "\n\n".join(parts)
+    return compact(source) if len(source.encode()) > 19_500 else source
 
 
 def build(output):

@@ -154,7 +154,7 @@ def _selector(name, label, panels):
     </div>"""
 
 
-def _roles(result, money):
+def _roles(result, money, refs):
     profiles = result["profiles"]
     finance, treasury, cfo = (profiles[k] for k in ("finance", "treasurer", "cfo"))
     analyst, associate, director = (profiles[k] for k in ("analyst", "associate_director", "director"))
@@ -195,11 +195,12 @@ def _roles(result, money):
          "Vérifier parties, clauses, pièces, échéances et lieu de présentation avec les spécialistes."),
     ]
     return _selector("roles", "Lecture par métier", [
-        (role, f'<h3>{title}</h3><p>{value}</p><p class="note">{action}</p>') for role, title, value, action in panels
+        (role, f'<h3>{title}</h3><p>{value}{refs if role in ("Trésorerie", "Spécialiste finance", "Présidence · CEO") else ""}</p>'
+               f'<p class="note">{action}</p>') for role, title, value, action in panels
     ])
 
 
-def _baseline(base, money):
+def _baseline(base, money, refs):
     metrics = list(_METRICS.items())[:3]
     longest = max([Decimal(1)] + [Decimal(base[k]) for k, _ in metrics if base[k] is not None])
     bars = ""
@@ -215,7 +216,7 @@ def _baseline(base, money):
       <div class="row">
         <div><h2>Cycle de trésorerie</h2><strong>{_days(base["ccc_days"])}</strong></div>
         <div><p>Besoin en fonds de roulement<br>commercial à la clôture</p>
-             <b>{money(base["closing_trade_working_capital"])}</b></div>
+             <b>{money(base["closing_trade_working_capital"])}</b>{refs}</div>
       </div>
       <div class="chart">{bars}</div>
       <p class="note">Cycle net = délai client + durée de stockage − délai fournisseur.</p>
@@ -223,7 +224,7 @@ def _baseline(base, money):
     </article>"""
 
 
-def _operating(rows, money):
+def _operating(rows, money, refs):
     panels = []
     for row in rows:
         cash = row["cash_effect"]
@@ -231,11 +232,11 @@ def _operating(rows, money):
         cells = ""
         for driver, label, field in (("dso", "Clients", "receivables"), ("dio", "Stocks", "inventory"),
                                      ("dpo", "Fournisseurs", "payables")):
-            cells += f"""<div><span>{label}</span><b>{money(row[field + "_cash_effect"], True)}</b>
+            cells += f"""<div><span>{label}</span><b>{money(row[field + "_cash_effect"], True)}</b>{refs}
               <span>{_days(row[driver + "_change_days"], True)} → {_days(row[driver + "_days"])}</span></div>"""
         title = _SCENARIOS.get(row["scenario_id"], row["scenario_id"])
         panels.append((title, f"""<div class="row">
-            <strong class="{down}">{money(cash, True)}</strong>
+            <div><strong class="{down}">{money(cash, True)}</strong>{refs}</div>
             <div><p>Cycle simulé</p><b>{_days(row["ccc_days"])}</b></div>
           </div><div class="strip">{cells}</div>{_messages(row["warnings"])}"""))
     if not panels:
@@ -448,6 +449,8 @@ def render(result, synthetic=False):
     unit = scale + ("€" if base["currency"] == "EUR" else (" " if scale else "") + _text(base["currency"]))
 
     def money(value, signed=False):
+        if value is not None and abs(Decimal(value)) >= Decimal("0.001"):
+            value = round(Decimal(value), 3)
         return _number(value, unit, signed)
 
     company = "Ateliers Boréal" if synthetic else _text(base["entity_id"])
@@ -455,6 +458,9 @@ def render(result, synthetic=False):
     scope = "Groupe consolidé" if base["scope"] == "consolidated" else "Comptes individuels"
     warning = ("1 piste suspendue" if len(holds) == 1 else f"{len(holds)} pistes suspendues") if holds else "Revue interne requise"
     sources = [(s["source_id"], s["title"], _date_label(s["publication_date"])) for s in result.get("sources", [])]
+    if not set(base["source_ids"]) <= {s[0] for s in sources}:
+        raise ValueError("unlisted financial source")
+    refs = ' <small>' + " ".join(f"[{_text(key)}]" for key in base["source_ids"]) + "</small>"
     registers = _table(("Référence", "Publication", "Date"), sources) if sources else ""
     locked = result["profiles"]["cfo"].get("held_receivables_ids", [])
     lock_note = f'<p class="alert">Examen interne uniquement. Pistes suspendues — {_list(locked)}.</p>' if locked else ""
@@ -486,12 +492,12 @@ def render(result, synthetic=False):
       <aside class="notice"><b>{warning}</b>Aucune action externe autorisée.
         <a href="#controls">Voir les contrôles</a></aside>
     </div>
-    {_roles(result, money)}
+    {_roles(result, money, refs)}
     <div class="cards" id="cash">
-      {_baseline(base, money)}
+      {_baseline(base, money, refs)}
       <article>
         <h2>Effet sur la trésorerie</h2>
-        {_operating(analysis["scenarios"], money)}
+        {_operating(analysis["scenarios"], money, refs)}
         <p class="note">Variation du délai → durée simulée. Un effet positif libère de la trésorerie, un effet négatif en absorbe.</p>
       </article>
       <article id="draw">
@@ -511,7 +517,7 @@ def render(result, synthetic=False):
     </article>
     <article id="sources">
       <h2>Sources et limites</h2>
-      <p>Références financières — {_list(base["source_ids"])}. Période de {_text(base["period_days"])} jours.</p>
+      <p>Période de {_text(base["period_days"])} jours.{refs} Les références des simulations désignent les données de départ. Les variations de délais sont des hypothèses internes.</p>
       {registers}
       <p class="note">Les scénarios reposent sur des volumes constants. Les effets ponctuels ne constituent ni un bénéfice ni une économie annuelle. Ne pas cumuler les scénarios.</p>
       <p class="note">Vérifier les pièces d’origine, les termes juridiques et le traitement comptable. Les montants indisponibles restent inconnus.</p>

@@ -3,12 +3,13 @@
 import re
 import unicodedata
 
-from .citations import _FIGURE
+from .citations import _FIGURE, _UNIT
 
 _REFERENCE = re.compile(r"\[[A-Za-z]{1,8}-?\d{1,6}(?:[,;][^\[\]]{0,200})?\]")
 _IDENTIFIER = re.compile(r"[A-Za-z]{1,8}-?\d{1,6}")
 _UNITS = {"jour", "jours", "day", "days", "mois", "month", "months"}
 _POINT, _MINUS, _GAP = "\x00", "\x01", "\x02"
+_MEASURE = re.compile(rf"(?<![\d{_POINT}])({_MINUS}?)(\d{{1,64}})(?:{_POINT}(\d{{1,64}}))?\s*({_UNIT})")
 MAX_HITS = 1000
 COMPLETENESS_NOTICE = ("Checks that each visible text or its figures appear in each file. It does not check that they are "
                        "correct, that they carry the right unit or that the layout is readable.")
@@ -41,13 +42,25 @@ def _words(text):
     return set(re.findall(r"[^\W\d_]{3,}", text)) - _UNITS
 
 
+def _measures(text):
+    """Keep explicit units tied to the number they qualify, even in a short label."""
+    out = {}
+    for sign, whole, part, unit in _MEASURE.findall(text):
+        number = (sign, whole.lstrip("0") or "0", part.rstrip("0"))
+        unit = "".join(unit.split())
+        if unit in _UNITS:
+            unit = "day" if unit.startswith(("day", "jour")) else "month"
+        out.setdefault(number, set()).add(unit)
+    return out
+
+
 def _found(key, hay):
     """Find the text without accepting 5% inside 35% or 1.3 inside 11.35."""
     start = hay.find(key)
     for _ in range(MAX_HITS):
         if start < 0:
             return False
-        before, after = hay[:start][-1:], hay[start + len(key):start + len(key) + 1]
+        before, after = hay[max(0, start - 1):start], hay[start + len(key):start + len(key) + 1]
         if not (key[0].isdigit() and (before.isdigit() or before in (_POINT, _MINUS) and before)
                 or key[-1].isdigit() and (after.isdigit() or after == _POINT)):
             return True
@@ -77,6 +90,7 @@ def check_exports(visible_texts, exports, interface_labels):
     for name, content in exports.items():
         plain = _clean(content)
         hay, numbers, words = _key(plain), _numbers(plain), _words(plain)
+        measures = _measures(plain)
         for index, text in rows.values():
             key, own = _key(text), _numbers(text)
             if not key or _found(key, hay):
@@ -86,7 +100,8 @@ def check_exports(visible_texts, exports, interface_labels):
                 continue
             # Structured files hold 62.9 where the screen shows "62,9 %". Accept this for short texts only.
             if len(text) <= 60 and own and own <= numbers and _words(text) <= words:
-                continue
+                if all(n not in measures or units <= measures[n] for n, units in _measures(text).items()):
+                    continue
             missing.append({"export": name, "index": index})
     return {"complete": not missing, "missing_count": len(missing), "missing": missing[:500],
             "ignored_label_count": len(ignored), "notice": COMPLETENESS_NOTICE}
