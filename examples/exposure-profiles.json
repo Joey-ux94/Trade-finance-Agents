@@ -1,0 +1,163 @@
+{
+ "companies": [
+  "Ateliers Boréal (fictif)",
+  "Polaris Outillage",
+  "Fjord Capteurs",
+  "Aurore Données",
+  "Nordlys Énergie",
+  "Brume Logistique",
+  "Partenaires non nommés",
+  "Sirius Holding",
+  "Boréal Participations"
+ ],
+ "flagged_companies": [
+  "Boréal Participations"
+ ],
+ "source_ids": [
+  "S1",
+  "S2",
+  "T1",
+  "T2",
+  "P1",
+  "W1",
+  "W2",
+  "W3",
+  "W4",
+  "W5"
+ ],
+ "profiles": [
+  {
+   "name": "Ateliers Boréal (fictif)",
+   "purpose": "Fabrique des outils et des machines de précision.",
+   "basis": "fact",
+   "source_ids": [
+    "S1"
+   ],
+   "gap": null,
+   "website": {
+    "status": "official",
+    "url": "https://ateliers-boreal.example/",
+    "source_id": "W1",
+    "access": "opened"
+   }
+  },
+  {
+   "name": "Polaris Outillage",
+   "purpose": "Produit les pièces vendues sous la marque du groupe.",
+   "basis": "fact",
+   "source_ids": [
+    "S1"
+   ],
+   "gap": null,
+   "website": {
+    "status": "official",
+    "url": "https://polaris-outillage.example/",
+    "source_id": "W2",
+    "access": "opened"
+   }
+  },
+  {
+   "name": "Fjord Capteurs",
+   "purpose": "Conçoit les capteurs montés sur les machines du groupe.",
+   "basis": "fact",
+   "source_ids": [
+    "T1"
+   ],
+   "gap": null,
+   "website": {
+    "status": "official",
+    "url": "https://fjord-capteurs.example/",
+    "source_id": "W3",
+    "access": "opened"
+   }
+  },
+  {
+   "name": "Aurore Données",
+   "purpose": "Loue des serveurs à des entreprises industrielles.",
+   "basis": "fact",
+   "source_ids": [
+    "P1"
+   ],
+   "gap": null,
+   "website": {
+    "status": "official",
+    "url": "https://aurore-donnees.example/",
+    "source_id": "W4",
+    "access": "address_only"
+   }
+  },
+  {
+   "name": "Nordlys Énergie",
+   "purpose": "Construit des centrales qui alimenteront les usines du groupe.",
+   "basis": "fact",
+   "source_ids": [
+    "T2"
+   ],
+   "gap": null,
+   "website": {
+    "status": "official",
+    "url": "https://nordlys-energie.example/",
+    "source_id": "W5",
+    "access": "opened"
+   }
+  },
+  {
+   "name": "Brume Logistique",
+   "purpose": null,
+   "basis": null,
+   "source_ids": [],
+   "gap": {
+    "searched": [
+     "investor_filing",
+     "public_register"
+    ],
+    "question": "Que fait cette société pour le groupe ?"
+   },
+   "website": {
+    "status": "none_found",
+    "reason": "Cherché dans les comptes et au registre public."
+   }
+  },
+  {
+   "name": "Partenaires non nommés",
+   "purpose": "Fournisseurs auxquels le groupe a promis d’acheter de la capacité.",
+   "basis": "fact",
+   "source_ids": [
+    "S1"
+   ],
+   "gap": null,
+   "website": {
+    "status": "not_a_company"
+   }
+  },
+  {
+   "name": "Sirius Holding",
+   "purpose": "Détient et contrôle Nordlys Énergie et Brume Logistique.",
+   "basis": "fact",
+   "source_ids": [
+    "T2"
+   ],
+   "gap": null,
+   "website": {
+    "status": "related",
+    "url": "https://nordlys-energie.example/groupe",
+    "source_id": "W5",
+    "access": "opened",
+    "owner": "Nordlys Énergie"
+   }
+  },
+  {
+   "name": "Boréal Participations",
+   "purpose": "Porte la part de la famille fondatrice dans le groupe.",
+   "basis": "inference",
+   "source_ids": [
+    "S1"
+   ],
+   "gap": null,
+   "website": {
+    "status": "withheld",
+    "reason": "Contrôle de conformité en cours."
+   }
+  }
+ ]
+}

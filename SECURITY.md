@@ -2,7 +2,7 @@
 
 ## Périmètre
 
-La version 4.0.1 renforce le traitement de données publiques, les cinq scripts autonomes et les exports locaux. Elle conserve les versions des contrats JSON. Les tests portent sur le code et sur des scénarios simulés. Ils ne constituent ni un pentest d’infrastructure ni une certification de l’hôte, de la place de marché ou du modèle de langage.
+La version 4.0.1 renforce le traitement de données publiques, les scripts autonomes et les exports locaux. Elle conserve les versions des contrats JSON. Les tests portent sur le code et sur des scénarios simulés. Ils ne constituent ni un pentest d’infrastructure ni une certification de l’hôte, de la place de marché ou du modèle de langage.
 
 ## Contrôles et risques résiduels
 

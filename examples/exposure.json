@@ -23,6 +23,26 @@
   {
    "source_id": "P1",
    "title": "Article de presse fictif sur Aurore Données"
+  },
+  {
+   "source_id": "W1",
+   "title": "Site officiel fictif d’Ateliers Boréal"
+  },
+  {
+   "source_id": "W2",
+   "title": "Site officiel fictif de Polaris Outillage"
+  },
+  {
+   "source_id": "W3",
+   "title": "Site officiel fictif de Fjord Capteurs"
+  },
+  {
+   "source_id": "W4",
+   "title": "Site officiel fictif d’Aurore Données"
+  },
+  {
+   "source_id": "W5",
+   "title": "Site officiel fictif de Nordlys Énergie"
   }
  ],
  "investor": {

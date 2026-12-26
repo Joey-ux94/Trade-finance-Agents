@@ -33,6 +33,7 @@
   "ownership_table",
   "ownership_chain",
   "ownership_notes",
+  "company_profiles",
   "inferences",
   "public_signals",
   "view_notes",
@@ -41,7 +42,7 @@
  ],
  "properties": {
   "schema_version": {
-   "const": "1.1"
+   "const": "1.2"
   },
   "document": {
    "const": "trade_finance_cockpit"
@@ -1266,6 +1267,180 @@
       "maxItems": 50
      }
     }
+   }
+  },
+  "company_profiles": {
+   "description": "One entry for each company shown in the ownership view, with the investor. An unknown role is null with a question.",
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 300,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "purpose",
+     "basis",
+     "question",
+     "website_status",
+     "website_url",
+     "website_note",
+     "source_ids"
+    ],
+    "properties": {
+     "name": {
+      "$ref": "#/$defs/text"
+     },
+     "purpose": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/text"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "basis": {
+      "enum": [
+       "fact",
+       "inference",
+       null
+      ]
+     },
+     "question": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/text"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "website_status": {
+      "enum": [
+       "official",
+       "related",
+       "none_found",
+       "withheld",
+       "not_a_company"
+      ]
+     },
+     "website_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^https://[a-z0-9.-]+(/[A-Za-z0-9._~/-]*)?(?![\\s\\S])",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "website_note": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/text"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "source_ids": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true,
+      "maxItems": 50
+     }
+    },
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "website_status": {
+         "enum": [
+          "official",
+          "related"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "website_url": {
+         "type": "string"
+        },
+        "source_ids": {
+         "minItems": 1
+        }
+       }
+      },
+      "else": {
+       "properties": {
+        "website_url": {
+         "type": "null"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "website_status": {
+         "enum": [
+          "related",
+          "none_found",
+          "withheld"
+         ]
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "website_note": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "purpose": {
+         "type": "null"
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "basis": {
+         "type": "null"
+        },
+        "question": {
+         "type": "string"
+        }
+       }
+      },
+      "else": {
+       "properties": {
+        "basis": {
+         "type": "string"
+        },
+        "question": {
+         "type": "null"
+        },
+        "source_ids": {
+         "minItems": 1
+        }
+       }
+      }
+     }
+    ]
    }
   },
   "inferences": {

@@ -57,7 +57,7 @@ Le framework est une chaîne d'agents spécialisés, chacun avec une responsabil
 | 19 | [Examen contradictoire](prompts/19_RED_TEAM_REVIEW.md) | Quelles hypothèses ou utilisations multiples du même flux imposent une suspension ? |
 | 20 | [Supports de décision](prompts/20_EXECUTIVE_EXPORT.md) | Quelles décisions préparer pour chacun des dix profils et quelles réserves conserver ? |
 | 21 | [Import de données financières](prompts/21_FINANCIAL_DATA_CONNECTOR.md) | Quelles données d’un fichier public SEC Company Facts peut-on rapprocher du rapport annuel ? |
-| 22 | [Toile des participations](prompts/22_EXPOSURE_NETWORK_AGENT.md) | Que risque le groupe si un partenaire détenu, garanti ou préfinancé ne paie plus ? Quelles holdings le contrôlent, et qu’est-ce que cela change pour le trade finance ? |
+| 22 | [Toile des participations](prompts/22_EXPOSURE_NETWORK_AGENT.md) | Que risque le groupe si un partenaire détenu, garanti ou préfinancé ne paie plus ? Quelles holdings le contrôlent, à quoi sert chaque société, et qu’est-ce que cela change pour le trade finance ? |
 
 ### Flux principal (création initiale)
 

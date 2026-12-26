@@ -103,6 +103,8 @@ Draw the investor in the centre and one node per partner. Show holding companies
 
 Place holding companies inside the participations view, with a chain that shows who received the money, who will issue the shares and who controls the group. Carry the result into the other views: a short summary on the overview, one line per opportunity, connected groups in the risk and compliance views, and gaps in the data view. List partner needs in a separate, unscored group under the opportunities.
 
+Make every company name in the participations view selectable: in the network, the tables, the chain and the labels. A click, a tap or the Enter key opens a card that says what the company is for, with its sources and a link to its official site, or the reason why there is no link. Show the host name next to the link. Do not load an icon, a preview or any other content from that site. Use the profiles from Agent 22 step 6 and never show a name without one. Close the card with Escape. Repeat all profiles in every exported file, under `company_profiles` in JSON.
+
 ### Print and export
 
 Offer four one-click actions on every view and show the file format on each button:

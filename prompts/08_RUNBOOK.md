@@ -13,7 +13,7 @@ Use the prompts in this order:
 3. `01_DATA_PRODUCER_AGENT.md` (optional 21 staging before extraction)
 4. `02_MARKET_RESEARCH_AGENT.md`
 5. `03_OSINT_DISCOVERY_WARNING_AGENT.md`
-6. `22_EXPOSURE_NETWORK_AGENT.md` (when stakes, guarantees or partner financing are disclosed)
+6. `22_EXPOSURE_NETWORK_AGENT.md` (when stakes, guarantees or partner financing are disclosed, with a role and an official site for each company)
 7. `05_TRADE_FINANCE_OPPORTUNITY_AGENT.md`
 8. `04_COMPLIANCE_PRE_SCREENING_AGENT.md`
 9. `07_CONSOLIDATED_DATA_MODEL_SCHEMA.md`

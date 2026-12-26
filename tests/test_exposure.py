@@ -8,6 +8,7 @@ import unittest
 from base64 import b64encode
 from copy import deepcopy
 from hashlib import sha256
+from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
@@ -15,11 +16,13 @@ from zipfile import ZipFile
 from scripts.build_skill import build
 from trade_finance.exposure import map_exposures
 from trade_finance.exposure_impact import review_impacts
+from trade_finance.exposure_profiles import review_profiles
 from trade_finance.exposure_view import render
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = json.loads((ROOT / "examples/exposure.json").read_text(encoding="utf-8"))
 IMPACT = json.loads((ROOT / "examples/exposure-impact.json").read_text(encoding="utf-8"))
+PROFILES = json.loads((ROOT / "examples/exposure-profiles.json").read_text(encoding="utf-8"))
 CANARY = "CONFIDENTIAL-CANARY"
 
 
@@ -27,11 +30,15 @@ class Case(unittest.TestCase):
     def setUp(self):
         self.data = deepcopy(EXAMPLE)
         self.impact = deepcopy(IMPACT)
+        self.profiles = deepcopy(PROFILES)
         self.row = {e["entity_id"]: e for e in self.data["entities"]}
 
     def run_map(self):
         result = map_exposures(self.data)
         return result, {e["entity_id"]: e for e in result["entities"]}
+
+    def page(self):
+        return render(map_exposures(self.data), review_impacts(self.impact), review_profiles(self.profiles))
 
     def refuse(self, text=""):
         with self.assertRaises(ValueError) as caught:
@@ -294,6 +301,171 @@ class Input(Case):
                     map_exposures(data)
 
 
+class Profiles(Case):
+    """A reader who clicks a name must learn what the company is for, and never land on a disguised address."""
+
+    def one(self, name):
+        return next(p for p in self.profiles["profiles"] if p["name"] == name)
+
+    def bad(self, text=""):
+        with self.assertRaises(ValueError) as caught:
+            review_profiles(self.profiles)
+        self.assertIn(text, str(caught.exception))
+        self.assertNotIn(CANARY, str(caught.exception))
+
+    def test_example_covers_every_company_and_the_investor(self):
+        result = review_profiles(self.profiles)
+        self.assertEqual({p["name"] for p in result["profiles"]},
+                         {self.data["investor"]["name"], *(e["name"] for e in self.data["entities"])})
+        self.assertIs(result["complete"], True)
+        self.assertEqual(result["not_opened"], ["Aurore Données"])
+
+    def test_a_forgotten_company_is_named_and_blocks_the_page(self):
+        self.profiles["profiles"] = [p for p in self.profiles["profiles"] if p["name"] != "Sirius Holding"]
+        result = review_profiles(self.profiles)
+        self.assertEqual((result["complete"], result["missing"]), (False, ["Sirius Holding"]))
+        with self.assertRaises(ValueError):
+            self.page()
+        self.profiles["companies"].remove("Sirius Holding")
+        self.assertIs(review_profiles(self.profiles)["complete"], True)
+        with self.assertRaises(ValueError):
+            self.page()
+
+    def test_unsafe_addresses_are_refused(self):
+        site = self.one("Polaris Outillage")["website"]
+        for url in ("http://polaris.example/", "javascript:alert(1)", "//polaris.example", "https://", "https://polaris",
+                    "https://user@polaris.example/", "https://polaris.example:8443/", "https://polaris.example/?id=" + CANARY,
+                    "https://polaris.example/#x", "https://polaris.example/%2e%2e", "https://polaris.example/a/../b",
+                    "https://polaris.example/a//b", "https://xn--polris-cua.example/", "https://p\u043elaris.example/",
+                    "https://polaris.example/\u202egpj", "https://polaris.example/ ", "https://polaris.example/\n",
+                    "https://127.0.0.1/", "https://[::1]/", "https://2130706433/", "https://localhost/", "https://intranet.local/",
+                    "https://polaris.example\\@evil.example/", "https://polaris.example/\"onclick=x", "https://-a.example/",
+                    "https://bit.ly/abc", "https://www.t.co/abc", "HTTPS://polaris.example/", "https://polaris.example/" + "a" * 300,
+                    "https://polaris..example/", None, 3, ["https://polaris.example/"]):
+            site["url"] = url
+            with self.subTest(url=ascii(url)):
+                self.bad()
+        for url in ("https://polaris.example", "https://www.polaris.example/fr/index.html", "https://a-b.com.cn/x_y/"):
+            site["url"] = url
+            with self.subTest(url=url):
+                review_profiles(self.profiles)
+
+    def test_flagged_company_gets_no_link(self):
+        self.profiles["flagged_companies"].append("Polaris Outillage")
+        self.bad("flagged")
+        self.setUp()
+        self.profiles["flagged_companies"] = ["Polaris Outilage"]
+        self.bad("flagged company is not in the list")
+
+    def test_one_official_site_cannot_serve_two_companies(self):
+        self.one("Fjord Capteurs")["website"]["url"] = "https://www.polaris-outillage.example"
+        self.bad("two companies")
+
+    def test_unknown_role_needs_a_search_and_a_question(self):
+        gap = self.one("Brume Logistique")["gap"]
+        gap["searched"] = ["press", "press"]
+        self.bad("two different places")
+        gap.update(searched=["press", "public_register"], question=" ")
+        self.bad("question")
+        self.setUp()
+        self.one("Brume Logistique")["gap"] = None
+        self.bad("gap")
+        self.setUp()
+        self.one("Brume Logistique")["source_ids"] = ["S1"]
+        self.bad("missing purpose")
+
+    def test_known_role_and_site_need_a_registered_source(self):
+        for change in (lambda p: p.update(source_ids=[]), lambda p: p.update(source_ids=[CANARY]), lambda p: p.update(basis=None),
+                       lambda p: p.update(basis=CANARY), lambda p: p.update(purpose=" "), lambda p: p.update(purpose="x" * 301),
+                       lambda p: p["website"].update(source_id=CANARY), lambda p: p["website"].update(access=CANARY),
+                       lambda p: p["website"].update(status=CANARY), lambda p: p["website"].update(status="none_found"),
+                       lambda p: p["website"].update(status="related"), lambda p: p["website"].pop("source_id"),
+                       lambda p: p.update(website={"status": "none_found", "reason": ""}), lambda p: p.update({CANARY: 1})):
+            self.setUp()
+            change(self.one("Polaris Outillage"))
+            with self.subTest(change=change):
+                self.bad()
+
+    def test_duplicates_strangers_and_hidden_characters(self):
+        self.profiles["profiles"].append(self.profiles["profiles"][0])
+        self.bad("duplicate")
+        self.setUp()
+        self.one("Polaris Outillage")["name"] = CANARY
+        self.bad("not displayed")
+        for mark in ("\u202e", "\u200b", "\n", "\x1b"):
+            self.setUp()
+            self.one("Polaris Outillage")["purpose"] = f"Vend {mark}des outils."
+            with self.subTest(mark=ascii(mark)):
+                self.bad("hidden")
+
+    def test_malformed_types_raise_value_error_only(self):
+        for bad in (None, [], "x", {}, {"companies": 3}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                review_profiles(bad)
+        for path in ("companies", "flagged_companies", "source_ids", "profiles"):
+            for bad in (None, 3, "x", [None], [[]], [3], [{}]):
+                data = deepcopy(PROFILES)
+                data[path] = bad
+                with self.subTest(path=path, bad=bad), self.assertRaises(ValueError):
+                    review_profiles(data)
+        for key in ("name", "purpose", "basis", "source_ids", "gap", "website"):
+            for bad in (3, "x", [None], [[]], {}, {"status": []}, {"searched": [[]], "question": "x"}):
+                data = deepcopy(PROFILES)
+                data["profiles"][1][key] = bad
+                if key in ("name", "purpose") and bad == "x":
+                    continue
+                with self.subTest(key=key, bad=bad), self.assertRaises(ValueError):
+                    review_profiles(data)
+
+    def test_every_name_on_the_page_leads_to_its_card(self):
+        page = self.page()
+        cards = set(re.findall(r'class="card" id="(c\d+)"', page))
+        self.assertEqual(len(cards), len(self.profiles["companies"]))
+        self.assertEqual(set(re.findall(r'href="#(c\d+)"', page)), cards)
+        self.assertEqual(len(re.findall(r"<a href=\"#c\d+\"><title>", page)), len(self.data["entities"]))
+        for text in ("Construit des centrales", "Rôle non trouvé. Que fait cette société pour le groupe ?", "Pas une société",
+                     "Lien non proposé. Contrôle de conformité en cours.", "Site de Nordlys Énergie", "Déduction",
+                     "Adresse vérifiée, contenu non relu.", 'href="https://polaris-outillage.example/" target="_blank" rel="noopener noreferrer"'):
+            with self.subTest(text=text):
+                self.assertIn(text, page)
+
+    def test_source_unknown_to_the_map_is_refused(self):
+        self.data["source_registry"] = [s for s in self.data["source_registry"] if s["source_id"] != "W2"]
+        with self.assertRaises(ValueError):
+            self.page()
+
+    def test_cockpit_export_example_has_one_profile_per_displayed_company(self):
+        data = json.loads((ROOT / "examples/cockpit-export.json").read_text(encoding="utf-8"))
+        shown = {data["company"]["name"], *(e["name"] for e in data["entities"]), *(r["level"] for r in data["ownership_chain"]),
+                 *(r[k] for r in data["ownership_table"] for k in ("holder", "company"))}
+        self.assertEqual({p["name"] for p in data["company_profiles"]}, shown)
+
+
+class AnyCompany(Case):
+    """The tools must serve any group and any bank, with nothing written for one case."""
+
+    def test_same_tools_accept_an_unrelated_group(self):
+        names = {name: f"会社 {i} S.p.A. & Söhne" for i, name in enumerate(self.profiles["companies"])}
+        raw = json.dumps([self.data, self.impact, self.profiles], ensure_ascii=False)
+        for old, new in names.items():
+            raw = raw.replace(json.dumps(old, ensure_ascii=False), json.dumps(new, ensure_ascii=False))
+        self.data, self.impact, self.profiles = json.loads(raw)
+        self.data.update(currency="JPY", unit="billions")
+        page = self.page()
+        for old, new in names.items():
+            self.assertIn(escape(new), page)
+        self.assertEqual(review_profiles(self.profiles)["complete"], True)
+        self.assertIn("JPY", page)
+
+    def test_tools_and_agent_hold_no_company_name(self):
+        words = {w for name in PROFILES["companies"] for w in name.split() if w[0].isupper() and len(w) > 5} - {"Partenaires", "Participations", "Holding"}
+        self.assertIn("Polaris", words)
+        for path in (*(ROOT / "trade_finance").glob("exposure*.py"), ROOT / "prompts/22_EXPOSURE_NETWORK_AGENT.md"):
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(path=path.name):
+                self.assertEqual([w for w in words if w in text], [])
+
+
 class View(Case):
     def test_escapes_every_label_and_loads_nothing(self):
         attack = "<script>alert(1)</script>\"'><img src=x onerror=alert(1)>"
@@ -306,13 +478,19 @@ class View(Case):
         self.row["aurore"]["stake"]["assumption"] = self.row["nordlys"]["stake"]["condition"] = attack
         for row in self.impact["impacts"]:
             row["reason"] = row["question"] = attack
-        page = render(map_exposures(self.data), review_impacts(self.impact))
+        first = self.profiles["profiles"][3]
+        first.update(name=attack, purpose=attack)
+        first["website"].update(status="related", owner=attack)
+        self.profiles.update(companies=[attack], flagged_companies=[], profiles=[first])
+        page = self.page()
         self.assertNotIn("<script", page)
         self.assertNotIn("<img", page)
-        self.assertNotRegex(page, r"(?:src|href)=[\"']?(?:https?:)?//")
+        # The only outside address is the reviewed site, opened by the reader.
+        self.assertEqual(re.findall(r"(?:src|href)=[\"']?((?:https?:)?//[^\"' ]+)", page), ["https://aurore-donnees.example/"])
+        self.assertNotIn("src=", page.replace(escape(attack), ""))
 
     def test_shows_gaps_and_coverage_and_distinguishes_uncertain_lines(self):
-        page = render(map_exposures(self.data), review_impacts(self.impact))
+        page = self.page()
         for text in ("Groupe contrôlé par Sirius Holding", "Besoin d’un partenaire", "contrôle 62 %", "24,5 %", "3 à 5 %", "Pas encore détenu", "Non publié", "58,3 %", "Quelle part du capital est détenue ?",
                      "stroke-dasharray", "Non chiffré", "[S2]"):
             with self.subTest(text=text):
@@ -320,10 +498,10 @@ class View(Case):
 
     def test_published_example_matches_the_renderer(self):
         self.assertEqual((ROOT / "examples/exposure.html").read_text(encoding="utf-8"),
-                         render(map_exposures(self.data), review_impacts(self.impact)))
+                         self.page())
 
     def test_page_policy_allows_only_its_own_stylesheet(self):
-        page = render(map_exposures(self.data), review_impacts(self.impact))
+        page = self.page()
         digest = b64encode(sha256(page.split("<style>")[1].split("</style>")[0].encode()).digest()).decode()
         self.assertIn(f"default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-{digest}'", page)
         self.assertNotIn("script-src", page)
@@ -331,7 +509,9 @@ class View(Case):
     def test_large_map_keeps_every_entity_in_the_table(self):
         base = self.row["fjord"]
         self.data["entities"] += [dict(deepcopy(base), entity_id=f"e{i}", name=f"Société {i}") for i in range(30)]
-        page = render(map_exposures(self.data), review_impacts(self.impact))
+        self.profiles["companies"] += [f"Société {i}" for i in range(30)]
+        self.profiles["profiles"] += [dict(deepcopy(self.profiles["profiles"][-3]), name=f"Société {i}") for i in range(30)]
+        page = self.page()
         for i in range(30):
             self.assertIn(f"Société {i}<", page)
 
@@ -343,7 +523,8 @@ class Delivery(unittest.TestCase):
             with ZipFile(Path(tmp) / "skill.zip") as archive:
                 archive.extractall(tmp, [n for n in archive.namelist() if n.startswith("scripts/exposure")])
                 self.assertIn("prompts/22_EXPOSURE_NETWORK_AGENT.md", archive.namelist())
-            for name, example, function in (("exposure", EXAMPLE, map_exposures), ("exposure_impact", IMPACT, review_impacts)):
+            for name, example, function in (("exposure", EXAMPLE, map_exposures), ("exposure_impact", IMPACT, review_impacts),
+                                            ("exposure_profiles", PROFILES, review_profiles)):
                 script = Path(tmp) / f"scripts/{name}.py"
                 self.assertLess(len(script.read_text(encoding="utf-8")), 20_000)
 
@@ -363,7 +544,8 @@ class Delivery(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue("22_EXPOSURE_NETWORK_AGENT" in (ROOT / name).read_text(encoding="utf-8"))
         text = (ROOT / "prompts/22_EXPOSURE_NETWORK_AGENT.md").read_text(encoding="utf-8")
-        for rule in ("never release a hold", "Never guess", "logo", "untrusted", "holding", "separate review"):
+        for rule in ("never release a hold", "Never guess", "logo", "untrusted", "holding", "separate review", "mandatory in every analysis",
+                     "exposure_profiles.py", "Never guess it from the name"):
             self.assertIn(rule, text)
 
 
